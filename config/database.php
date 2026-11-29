@@ -64,7 +64,16 @@ return [
                 // bundle path, or leave empty to use the system CA bundle.
                 // DB_SSL_VERIFY=false disables server-cert verification (only
                 // for local testing — never in production).
-                Mysql::ATTR_SSL_CA => env('DB_SSL_CA', env('MYSQL_ATTR_SSL_CA')),
+                // TiDB Serverless refuses non-TLS connections ("Connections using
+                // insecure transport are prohibited"). PDO MySQL only enables
+                // TLS when an SSL attribute is set, so ATTR_SSL_CA must ALWAYS
+                // resolve to a real bundle: explicit DB_SSL_CA first, else the
+                // Debian system bundle (installed in the Dockerfile via the
+                // ca-certificates package). An empty env value used to be passed
+                // through as '' (a PDO connection killer) and an unset value
+                // meant no TLS at all — both are fixed here. The array_filter
+                // below still drops the key when no bundle exists on the host.
+                Mysql::ATTR_SSL_CA => (env('DB_SSL_CA', env('MYSQL_ATTR_SSL_CA')) ?: (file_exists('/etc/ssl/certs/ca-certificates.crt') ? '/etc/ssl/certs/ca-certificates.crt' : null)),
                 Mysql::ATTR_SSL_VERIFY_SERVER_CERT => env('DB_SSL_VERIFY', true),
             ], fn ($v) => $v !== null) : [],
         ],
