@@ -3,14 +3,12 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 
 /**
- * Filters the sidebar menu by the signed-in user's permissions.
- * Phase 1: no Spatie yet — a user is treated as admin (sees all) when they
- * have no permission-checking capability; once Gate abilities / a
- * hasPermission() method exist they are honoured. Items without a
- * `permission` key are always visible.
+ * Filters the sidebar menu by the signed-in user's Spatie permissions.
+ * Phase 2: enforcement is server-side (route middleware + policies); the
+ * sidebar only reflects it — a hidden item is never the only protection.
+ * Items without a `permission` key are visible to any signed-in user.
  */
 class MenuService
 {
@@ -44,29 +42,14 @@ class MenuService
 
         $user = Auth::user();
         if ($user === null) {
-            return true;
+            return false;
         }
 
-        if (method_exists($user, 'hasPermission')) {
-            try {
-                return (bool) $user->hasPermission($permission);
-            } catch (\Throwable) {
-                return true;
-            }
+        try {
+            return (bool) $user->can($permission);
+        } catch (\Throwable) {
+            return false;
         }
-
-        if (method_exists($user, 'can')) {
-            try {
-                if (Gate::has($permission)) {
-                    return (bool) $user->can($permission);
-                }
-            } catch (\Throwable) {
-                return true;
-            }
-        }
-
-        // Phase 1 fallback: no permission system wired yet — show everything.
-        return true;
     }
 
     /** Resolve a menu item to a URL; falls back to '#' only if the route is missing. */
@@ -85,19 +68,21 @@ class MenuService
     public static function isActive(array $item): bool
     {
         if (empty($item['route'])) {
-            return false;
-        }
-        try {
-            if (request()->routeIs($item['route'])) {
-                return true;
+            $active = false;
+        } else {
+            try {
+                if (request()->routeIs($item['route'])) {
+                    return true;
+                }
+                if (! empty($item['route_params']['module'] ?? null)
+                    && request()->routeIs('placeholder.show')
+                    && (string) request()->route('module') === (string) $item['route_params']['module']) {
+                    return true;
+                }
+            } catch (\Throwable) {
+                return false;
             }
-            if (! empty($item['route_params']['module'] ?? null)
-                && request()->routeIs('placeholder.show')
-                && (string) request()->route('module') === (string) $item['route_params']['module']) {
-                return true;
-            }
-        } catch (\Throwable) {
-            return false;
+            $active = false;
         }
 
         foreach ($item['children'] ?? [] as $child) {
@@ -106,6 +91,6 @@ class MenuService
             }
         }
 
-        return false;
+        return $active;
     }
 }

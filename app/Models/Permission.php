@@ -3,30 +3,23 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Permission\Models\Permission as SpatiePermission;
 
-class Permission extends Model
+/**
+ * Spatie permission on the Phase 1 `permissions` table (UUID ids).
+ * Extra columns (slug, module, action, description) are kept; the permission
+ * name used by Spatie/Gates is the slug, e.g. `students.view`.
+ */
+class Permission extends SpatiePermission
 {
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasUuids, SoftDeletes;
 
     public $incrementing = false;
 
     protected $keyType = 'string';
 
     protected $fillable = [
-        'name',
-        'slug',
-        'guard_name',
-        'module',
-        'action',
-        'description',
+        'name', 'slug', 'guard_name', 'module', 'action', 'description',
     ];
-
-    public function roles(): BelongsToMany
-    {
-        return $this->belongsToMany(Role::class, 'role_permission')->withTimestamps();
-    }
 }

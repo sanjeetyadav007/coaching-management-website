@@ -37,8 +37,7 @@ class AdminUserSeeder extends Seeder
             ]
         );
 
-        $admin->roles()->syncWithoutDetaching([
-            $role->id => ['school_id' => $school?->id, 'campus_id' => $admin->campus_id],
-        ]);
+        // Spatie assignment (model_has_roles); school/campus scope lives on users.school_id.
+        $admin->assignRole($role);
     }
 }

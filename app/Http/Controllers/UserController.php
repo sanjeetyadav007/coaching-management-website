@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+
+class UserController extends Controller
+{
+    public function index(Request $request)
+    {
+        [$school] = DashboardController::context($request);
+        $query = User::query()->with('roles')
+            ->when($school, fn ($q) => $q->where('school_id', $school->id))
+            ->when($request->input('q'), fn ($q, $v) => $q->where(function ($qq) use ($v) {
+                $qq->where('name', 'like', "%{$v}%")->orWhere('email', 'like', "%{$v}%");
+            }))
+            ->when($request->input('role'), fn ($q, $v) => $q->whereHas('roles', fn ($r) => $r->where('name', $v)))
+            ->when($request->input('status'), fn ($q, $v) => $q->where('status', $v))
+            ->orderBy('name');
+
+        return view('users.index', [
+            'users' => $query->paginate(15)->withQueryString(),
+            'roles' => Role::orderBy('level', 'desc')->get(),
+        ]);
+    }
+
+    public function create(Request $request)
+    {
+        [$school] = DashboardController::context($request);
+
+        return view('users.form', [
+            'user' => new User(['school_id' => $school?->id, 'status' => 'active']),
+            'roles' => Role::orderBy('level', 'desc')->get(),
+            'selectedRoles' => [],
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        [$school] = DashboardController::context($request);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'password' => ['required', PasswordRule::min(8)->mixedCase()->numbers()],
+            'status' => ['required', Rule::in(['active', 'inactive', 'suspended'])],
+            'roles' => ['nullable', 'array'],
+            'roles.*' => ['exists:roles,id'],
+        ]);
+
+        $user = User::create([
+            'school_id' => $school?->id,
+            'organization_id' => $school?->organization_id,
+            'campus_id' => $school?->campuses()->where('is_main', true)->first()?->id,
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+            'password' => Hash::make($validated['password']),
+            'status' => $validated['status'],
+            'email_verified_at' => now(),
+        ]);
+        $user->syncRoles(Role::whereIn('id', $validated['roles'] ?? [])->get());
+
+        return redirect()->route('users.index')->with('success', 'User created.');
+    }
+
+    public function edit(User $user)
+    {
+        return view('users.form', [
+            'user' => $user,
+            'roles' => Role::orderBy('level', 'desc')->get(),
+            'selectedRoles' => $user->roles->pluck('id')->all(),
+        ]);
+    }
+
+    public function update(Request $request, User $user)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'password' => ['nullable', PasswordRule::min(8)->mixedCase()->numbers()],
+            'status' => ['required', Rule::in(['active', 'inactive', 'suspended'])],
+            'roles' => ['nullable', 'array'],
+            'roles.*' => ['exists:roles,id'],
+        ]);
+
+        $user->update([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+            'status' => $validated['status'],
+            'password' => ! empty($validated['password']) ? Hash::make($validated['password']) : $user->password,
+        ]);
+        $user->syncRoles(Role::whereIn('id', $validated['roles'] ?? [])->get());
+
+        return redirect()->route('users.index')->with('success', 'User updated.');
+    }
+
+    public function toggleStatus(Request $request, User $user)
+    {
+        if ($user->id === $request->user()->id) {
+            return back()->withErrors(['status' => 'You cannot deactivate your own account.']);
+        }
+        $user->update(['status' => $user->status === 'active' ? 'inactive' : 'active']);
+
+        return back()->with('success', 'User status updated to '.$user->status.'.');
+    }
+
+    public function destroy(Request $request, User $user)
+    {
+        if ($user->id === $request->user()->id) {
+            return back()->withErrors(['user' => 'You cannot delete your own account.']);
+        }
+        $user->delete();
+
+        return redirect()->route('users.index')->with('success', 'User deactivated (soft-deleted).');
+    }
+}

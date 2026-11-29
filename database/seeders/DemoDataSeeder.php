@@ -4,6 +4,9 @@ namespace Database\Seeders;
 
 use App\Models\AcademicSession;
 use App\Models\AppNotification;
+use App\Models\ParentGuardian;
+use App\Models\Role;
+use App\Models\TeacherAssignment;
 use App\Models\AttendanceRecord;
 use App\Models\Campus;
 use App\Models\Department;
@@ -195,6 +198,70 @@ class DemoDataSeeder extends Seeder
                 'status' => 'active',
             ]
         );
+
+        // Demo parent account: linked ONLY to Aarav (parent-scope demo).
+        $aarav = $students[0];
+        $demoPassword = env('SEED_DEMO_PASSWORD') ?: \Illuminate\Support\Str::random(12);
+        $parentUser = User::firstOrCreate(
+            ['email' => 'parent@schoolos.local'],
+            [
+                'name' => 'Rajesh Sharma',
+                'password' => $demoPassword,
+                'organization_id' => $school->organization_id,
+                'school_id' => $school->id,
+                'campus_id' => $campus?->id,
+                'phone' => '+91-98765-00001',
+                'status' => 'active',
+                'email_verified_at' => now(),
+            ]
+        );
+        $parentRole = Role::where('slug', 'parentguardian')->first();
+        if ($parentRole) {
+            $parentUser->assignRole($parentRole);
+        }
+        $guardian = ParentGuardian::firstOrCreate(
+            ['school_id' => $school->id, 'phone' => '+91-98765-00001'],
+            [
+                'user_id' => $parentUser->id,
+                'first_name' => 'Rajesh',
+                'last_name' => 'Sharma',
+                'email' => 'parent@schoolos.local',
+                'occupation' => 'Engineer',
+                'status' => 'active',
+            ]
+        );
+        $aarav->parents()->syncWithoutDetaching([
+            $guardian->id => ['relationship' => 'father', 'is_primary' => true, 'is_emergency_contact' => true],
+        ]);
+
+        // Demo teacher account: Priya Sharma teaches Class 1 (teacher-scope demo).
+        $teacherUser = User::firstOrCreate(
+            ['email' => 'teacher@schoolos.local'],
+            [
+                'name' => 'Priya Sharma',
+                'password' => $demoPassword,
+                'organization_id' => $school->organization_id,
+                'school_id' => $school->id,
+                'campus_id' => $campus?->id,
+                'phone' => '+91-98765-00002',
+                'status' => 'active',
+                'email_verified_at' => now(),
+            ]
+        );
+        $teacherRole = Role::where('slug', 'teacher')->first();
+        if ($teacherRole) {
+            $teacherUser->assignRole($teacherRole);
+        }
+        $priya = Employee::where('school_id', $school->id)->where('first_name', 'Priya')->first();
+        if ($priya) {
+            $priya->update(['user_id' => $teacherUser->id]);
+            $class1 = $classByName['Class 1'];
+            $english = \App\Models\Subject::where('school_id', $school->id)->where('code', 'ENG')->first();
+            TeacherAssignment::firstOrCreate(
+                ['employee_id' => $priya->id, 'class_id' => $class1->id, 'subject_id' => $english?->id, 'assignment_type' => 'subject'],
+                ['academic_session_id' => $session->id]
+            );
+        }
 
         // 2 notifications for the admin.
         if ($admin) {

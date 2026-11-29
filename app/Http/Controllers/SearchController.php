@@ -12,8 +12,9 @@ class SearchController extends Controller
 {
     /**
      * Global search over students, employees, classes and subjects.
-     * Scoped to the signed-in user's school; results link to the module's
-     * Phase 2+ placeholder page until the real module ships.
+     * Scoped to the signed-in user's school and permissions: parents only
+     * see their linked children, and a result is only returned when the
+     * user may view that module.
      */
     public function index(Request $request)
     {
@@ -28,7 +29,9 @@ class SearchController extends Controller
         $results = [];
 
         $students = Student::query()
+            ->when($request->user()?->can('students.view') === false, fn ($query) => $query->whereRaw('1 = 0'))
             ->when($schoolId, fn ($query) => $query->where('school_id', $schoolId))
+            ->when($request->user(), fn ($query, $user) => $query->visibleTo($user))
             ->where(function ($query) use ($like) {
                 $query->where('first_name', 'like', $like)
                     ->orWhere('last_name', 'like', $like)
@@ -41,11 +44,12 @@ class SearchController extends Controller
                 'type' => 'Student',
                 'title' => trim($s->first_name.' '.$s->last_name),
                 'subtitle' => 'Admission no. '.$s->admission_no,
-                'url' => route('placeholder.show', ['module' => 'students']),
+                'url' => route('students.show', $s),
             ];
         }
 
         $employees = Employee::query()
+            ->when(! ($request->user()?->can('employees.view') || $request->user()?->can('teachers.view')), fn ($query) => $query->whereRaw('1 = 0'))
             ->when($schoolId, fn ($query) => $query->where('school_id', $schoolId))
             ->where(function ($query) use ($like) {
                 $query->where('first_name', 'like', $like)
@@ -59,11 +63,12 @@ class SearchController extends Controller
                 'type' => 'Employee',
                 'title' => trim($e->first_name.' '.$e->last_name),
                 'subtitle' => trim(($e->designation ?? '').' · '.$e->employee_id),
-                'url' => route('placeholder.show', ['module' => 'employees']),
+                'url' => route($e->employment_type === 'teaching' ? 'teachers.show' : 'employees.show', $e),
             ];
         }
 
         $classes = SchoolClass::query()
+            ->when($request->user()?->can('classes.view') === false, fn ($query) => $query->whereRaw('1 = 0'))
             ->when($schoolId, fn ($query) => $query->where('school_id', $schoolId))
             ->where('name', 'like', $like)
             ->limit(5)->get();
@@ -73,11 +78,12 @@ class SearchController extends Controller
                 'type' => 'Class',
                 'title' => $c->name,
                 'subtitle' => 'Class',
-                'url' => route('placeholder.show', ['module' => 'classes']),
+                'url' => route('classes.show', $c),
             ];
         }
 
         $subjects = Subject::query()
+            ->when($request->user()?->can('subjects.view') === false, fn ($query) => $query->whereRaw('1 = 0'))
             ->when($schoolId, fn ($query) => $query->where('school_id', $schoolId))
             ->where('name', 'like', $like)
             ->limit(5)->get();
@@ -87,7 +93,7 @@ class SearchController extends Controller
                 'type' => 'Subject',
                 'title' => $s->name,
                 'subtitle' => $s->code ?? 'Subject',
-                'url' => route('placeholder.show', ['module' => 'subjects']),
+                'url' => route('subjects.index'),
             ];
         }
 

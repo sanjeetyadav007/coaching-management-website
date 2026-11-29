@@ -3,11 +3,12 @@
 SCHOOL OS is a modular, multi-school, multi-campus School ERP built with
 **Laravel 13 (PHP 8.3)**, Bootstrap 5, vanilla JavaScript, Lucide icons and
 Chart.js. It is developed in 7 phases; this repository currently contains
-**Phase 1 — Foundation, Brand Identity & Design System**.
+**Phase 2 — Authentication, Users, Roles & Core School Management** (Phase 1
+is complete underneath it).
 
-> **Status: Phase 1 complete.** Phases 2–7 are planned and tracked in
-> `docs/PHASES.md` (to be added as each phase lands). Nothing in this repo
-> claims a feature that has not been implemented and tested.
+> **Status: Phase 2 complete.** Phases 3–7 are planned and tracked in
+> `docs/PHASES.md`. Nothing in this repo claims a feature that has not been
+> implemented and tested.
 
 ## What Phase 1 delivers
 
@@ -35,14 +36,63 @@ Chart.js. It is developed in 7 phases; this repository currently contains
   admissions, fee collection + outstanding fees (this session), recent
   activity, upcoming events, 7-day attendance trend and 6-month fee trend.
   Empty states render honestly when there is no data — no invented numbers.
-- **Minimal login** (full auth system is Phase 2) — email/password login and
-  logout so the shell has a real signed-in user. No forgot-password, MFA or
-  login history yet.
+- **Minimal login** — email/password login and logout (superseded by the
+  full Phase 2 auth system below).
 - **Render deployment files** — `Dockerfile` (PHP 8.3 + Apache, migrations on
   startup) and `render.yaml` (Singapore region, free plan). Secrets live in
   the Render dashboard, never in this repo.
 
-Modules not yet built (Students, Attendance, Fees, Exams, HR, Library,
+## What Phase 2 delivers
+
+- **Authentication** — secure login with failed-attempt tracking and lockout
+  (5 failures → 15-minute lockout), logout, forgot-password + reset via the
+  Laravel password broker (local mail driver is `log`, so reset links are
+  written to `storage/logs/laravel.log`), secure password change, session
+  management (list/revoke, including revoking all other sessions), login
+  history page, account activation/deactivation, and optional TOTP MFA
+  (RFC 6238, QR setup, code challenge on login). Session expiry follows
+  `SESSION_LIFETIME` (120 min).
+- **RBAC with Spatie Laravel Permission 8.5** — the Phase 1 roles/permissions
+  tables (UUID ids) are now Spatie's tables: `role_has_permissions`,
+  `model_has_roles`, `model_has_permissions`. 18 default roles, 21 modules × 9
+  permission levels (view/create/edit/delete/approve/reject/export/print/manage
+  = 189 permissions), custom role creator, server-side enforcement via Spatie
+  `permission:` route middleware + policies on every route. The sidebar only
+  shows items the user may actually use. Scoping: school/campus via the user
+  record, class/section via teacher assignments + class-teacher links, and
+  parents see only children linked to their account (enforced in queries and
+  policies, not just in the UI).
+- **Students (full SIS)** — registration with auto-generated admission number
+  (`ADM-YYYY-NNNN`) and student ID (`STU-YYYY-NNNN`), photo upload, personal /
+  contact / address / previous-school / medical (restricted: only senior staff,
+  class teacher and admission officer can view it) / emergency contacts, house,
+  status. Profile with 11 tabs — fees and attendance show real records,
+  examinations/homework/discipline show honest empty states (Phases 3/5).
+  Duplicate detection (same name + DOB + parent phone, with explicit
+  "create anyway" override). Bulk import/export via Laravel Excel (template
+  download, per-row failures reported, duplicates skipped), advanced filters,
+  transfer, withdrawal, promotion, alumni, printable QR-coded ID card
+  (endroid/qr-code SVG).
+- **Admission CRM** — enquiry/lead registration, follow-up notes, application
+  form, verification, entrance assessment, approve/reject, waiting list,
+  admission fee note, and enrolment that creates the student record plus
+  linked parent records in one transaction. Funnel analytics are real counts.
+- **Parents** — profiles with multiple children, guardian relationships,
+  contact/emergency info, communication preferences, optional login accounts
+  (Parent/Guardian role). A parent account is server-side restricted to its
+  linked children on every student route/query.
+- **Teachers & employees** — registration with staff ID (`EMP-YYYY-NNNN`),
+  qualifications, experience, department, designation, joining/leaving dates,
+  contract info, employment status, linked login account, and class/subject
+  assignment (including class-teacher assignment on sections).
+- **Classes & sections** — academic sessions (create/activate/close; one
+  current session; closing preserves history), Nursery–Class 12 classes,
+  sections with capacity + room + class teacher, subject allocation with
+  teacher, class lists.
+- **Users & roles admin** — user CRUD, role assignment, activation toggle,
+  custom role creator with per-module permission matrix.
+
+Modules not yet built (Attendance, Fees, Exams, HR/Payroll, Library,
 Transport, Hostel, Inventory, Reports) link to honest "Coming in Phase N"
 pages — there are no dead links and no fake module UIs.
 
@@ -60,6 +110,10 @@ Open http://localhost:8000 and sign in with the seeded admin account
 (`admin@schoolos.local` + the `SEED_ADMIN_PASSWORD` you set). The seeder
 creates a generic demo school ("Demo Public School") with demo students,
 employees, attendance and fee records so the dashboard is demonstrable.
+Demo accounts for testing RBAC scoping (passwords from `SEED_DEMO_PASSWORD`,
+or a random value printed by the seeder if unset): `parent@schoolos.local`
+(Parent/Guardian, linked only to demo student Aarav Sharma) and
+`teacher@schoolos.local` (Teacher, assigned to Class 1 English).
 
 Local development uses SQLite by default (zero setup).
 
@@ -94,8 +148,8 @@ template with placeholder values only.
 4. Set env vars in the Render dashboard: `APP_KEY` (generate with
    `php artisan key:generate --show`), `APP_URL`, `DB_HOST`, `DB_PORT`,
    `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SSL_CA` (optional).
-5. On container start, `docker/entrypoint.sh` runs migrations (5 retries,
-   10s apart — TiDB Serverless may need to wake up), warms caches and
+5. On container start, `docker/entrypoint.sh` runs migrations (10 retries,
+   15s apart — TiDB Serverless can take well over 50s to wake up), warms caches and
    starts Apache. Health check: `/up`.
 
 ## Tests

@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '1.0.0-phase1',
+    'version' => '1.1.0-phase2',
 
     /*
     | Sidebar menu. Each item may carry a `permission` key (permission slug).
@@ -12,11 +12,18 @@ return [
     */
     'menu' => [
         ['label' => 'Dashboard', 'icon' => 'layout-dashboard', 'route' => 'dashboard', 'permission' => 'dashboard.view', 'section' => 'Main'],
-        ['label' => 'Students', 'icon' => 'users', 'permission' => 'students.view', 'section' => 'School', 'phase' => 2, 'children' => [
-            ['label' => 'All Students', 'route' => 'placeholder.show', 'route_params' => ['module' => 'students'], 'permission' => 'students.view', 'phase' => 2],
-            ['label' => 'Admissions', 'route' => 'placeholder.show', 'route_params' => ['module' => 'admissions'], 'permission' => 'students.view', 'phase' => 2],
-            ['label' => 'Parents', 'route' => 'placeholder.show', 'route_params' => ['module' => 'parents'], 'permission' => 'students.view', 'phase' => 2],
+        ['label' => 'Students', 'icon' => 'users', 'permission' => 'students.view', 'section' => 'School', 'children' => [
+            ['label' => 'All Students', 'route' => 'students.index', 'permission' => 'students.view'],
+            ['label' => 'Admissions', 'route' => 'admissions.index', 'permission' => 'admissions.view'],
+            ['label' => 'Parents', 'route' => 'parents.index', 'permission' => 'parents.view'],
         ]],
+        ['label' => 'Academics', 'icon' => 'book-open', 'permission' => 'classes.view', 'section' => 'School', 'children' => [
+            ['label' => 'Classes & Sections', 'route' => 'classes.index', 'permission' => 'classes.view'],
+            ['label' => 'Subjects', 'route' => 'subjects.index', 'permission' => 'subjects.view'],
+            ['label' => 'Academic Sessions', 'route' => 'sessions.index', 'permission' => 'sessions.view'],
+        ]],
+        ['label' => 'Teachers', 'icon' => 'graduation-cap', 'permission' => 'teachers.view', 'section' => 'School', 'route' => 'teachers.index'],
+        ['label' => 'Employees', 'icon' => 'briefcase', 'permission' => 'employees.view', 'section' => 'School', 'route' => 'employees.index'],
         ['label' => 'Attendance', 'icon' => 'calendar-check', 'permission' => 'attendance.view', 'section' => 'School', 'phase' => 3, 'children' => [
             ['label' => 'Student Attendance', 'route' => 'placeholder.show', 'route_params' => ['module' => 'attendance'], 'permission' => 'attendance.view', 'phase' => 3],
             ['label' => 'Staff Attendance', 'route' => 'placeholder.show', 'route_params' => ['module' => 'staff-attendance'], 'permission' => 'attendance.view', 'phase' => 3],
@@ -29,20 +36,21 @@ return [
             ['label' => 'Exams', 'route' => 'placeholder.show', 'route_params' => ['module' => 'examinations'], 'permission' => 'exams.view', 'phase' => 5],
             ['label' => 'Report Cards', 'route' => 'placeholder.show', 'route_params' => ['module' => 'report-cards'], 'permission' => 'exams.view', 'phase' => 5],
         ]],
-        ['label' => 'Academics', 'icon' => 'book-open', 'permission' => 'academics.view', 'section' => 'School', 'phase' => 3, 'children' => [
-            ['label' => 'Classes & Sections', 'route' => 'placeholder.show', 'route_params' => ['module' => 'classes'], 'permission' => 'academics.view', 'phase' => 3],
-            ['label' => 'Subjects', 'route' => 'placeholder.show', 'route_params' => ['module' => 'subjects'], 'permission' => 'academics.view', 'phase' => 3],
-            ['label' => 'Timetable', 'route' => 'placeholder.show', 'route_params' => ['module' => 'timetable'], 'permission' => 'academics.view', 'phase' => 3],
-        ]],
-        ['label' => 'HR & Payroll', 'icon' => 'briefcase', 'permission' => 'hr.view', 'section' => 'Operations', 'phase' => 5, 'children' => [
-            ['label' => 'Employees', 'route' => 'placeholder.show', 'route_params' => ['module' => 'employees'], 'permission' => 'hr.view', 'phase' => 5],
-            ['label' => 'Payroll', 'route' => 'placeholder.show', 'route_params' => ['module' => 'payroll'], 'permission' => 'hr.view', 'phase' => 5],
-        ]],
         ['label' => 'Library', 'icon' => 'library', 'permission' => 'library.view', 'section' => 'Operations', 'phase' => 5, 'route' => 'placeholder.show', 'route_params' => ['module' => 'library']],
         ['label' => 'Transport', 'icon' => 'bus', 'permission' => 'transport.view', 'section' => 'Operations', 'phase' => 5, 'route' => 'placeholder.show', 'route_params' => ['module' => 'transport']],
         ['label' => 'Hostel', 'icon' => 'bed-double', 'permission' => 'hostel.view', 'section' => 'Operations', 'phase' => 5, 'route' => 'placeholder.show', 'route_params' => ['module' => 'hostel']],
         ['label' => 'Inventory', 'icon' => 'boxes', 'permission' => 'inventory.view', 'section' => 'Operations', 'phase' => 5, 'route' => 'placeholder.show', 'route_params' => ['module' => 'inventory']],
         ['label' => 'Reports', 'icon' => 'bar-chart-3', 'permission' => 'reports.view', 'section' => 'Insights', 'phase' => 6, 'route' => 'placeholder.show', 'route_params' => ['module' => 'reports']],
+        ['label' => 'Users & Roles', 'icon' => 'shield-check', 'permission' => 'users.view', 'section' => 'System', 'children' => [
+            ['label' => 'All Users', 'route' => 'users.index', 'permission' => 'users.view'],
+            ['label' => 'Roles & Permissions', 'route' => 'roles.index', 'permission' => 'users.manage'],
+        ]],
+        ['label' => 'Security', 'icon' => 'lock', 'section' => 'System', 'children' => [
+            ['label' => 'My Sessions', 'route' => 'security.sessions'],
+            ['label' => 'Login History', 'route' => 'security.login-history'],
+            ['label' => 'Two-Factor Auth', 'route' => 'security.mfa'],
+            ['label' => 'Change Password', 'route' => 'security.password'],
+        ]],
         ['label' => 'Settings', 'icon' => 'settings', 'route' => 'settings.index', 'permission' => 'settings.manage', 'section' => 'System'],
         ['label' => 'Design System', 'icon' => 'palette', 'route' => 'design-system', 'permission' => null, 'section' => 'System'],
     ],

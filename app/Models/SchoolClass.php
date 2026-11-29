@@ -59,6 +59,11 @@ class SchoolClass extends Model
             ->withTimestamps();
     }
 
+    public function teacherAssignments(): HasMany
+    {
+        return $this->hasMany(TeacherAssignment::class, 'class_id');
+    }
+
     public function students(): HasMany
     {
         return $this->hasMany(Student::class, 'class_id');

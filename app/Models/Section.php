@@ -43,6 +43,11 @@ class Section extends Model
         return $this->belongsTo(User::class, 'class_teacher_user_id');
     }
 
+    public function classTeacherEmployee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class, 'class_teacher_employee_id');
+    }
+
     public function students(): HasMany
     {
         return $this->hasMany(Student::class);

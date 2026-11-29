@@ -23,11 +23,38 @@ class Employee extends Model
         'user_id',
         'first_name',
         'last_name',
+        'date_of_birth',
+        'gender',
+        'blood_group',
+        'phone',
+        'email',
+        'address',
         'department_id',
         'designation',
+        'qualifications',
+        'experience_years',
+        'joining_date',
+        'leaving_date',
+        'contract_type',
+        'contract_end_date',
+        'staff_category',
+        'photo_path',
+        'emergency_contact_name',
+        'emergency_contact_phone',
         'employment_type',
         'status',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'date_of_birth' => 'date',
+            'joining_date' => 'date',
+            'leaving_date' => 'date',
+            'contract_end_date' => 'date',
+            'experience_years' => 'integer',
+        ];
+    }
 
     public function school(): BelongsTo
     {
@@ -42,6 +69,31 @@ class Employee extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
+    }
+
+    public function fullName(): string
+    {
+        return trim(($this->first_name ?? '').' '.($this->last_name ?? ''));
+    }
+
+    public function isTeacher(): bool
+    {
+        return $this->employment_type === 'teaching';
+    }
+
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(TeacherAssignment::class);
+    }
+
+    public function documents(): MorphMany
+    {
+        return $this->morphMany(Document::class, 'documentable');
+    }
+
+    public function sectionsAsClassTeacher(): HasMany
+    {
+        return $this->hasMany(Section::class, 'class_teacher_employee_id');
     }
 
     public function attendanceRecords(): MorphMany
