@@ -31,6 +31,7 @@ class DashboardService
             ->when($sessionId, fn ($q) => $q->where('academic_session_id', $sessionId))
             ->whereDate('date', $today)
             ->selectRaw("status, COUNT(*) as c")
+            ->groupBy('status')
             ->pluck('c', 'status');
 
         $unpaidDemandIds = FeeDemand::query()
@@ -87,6 +88,7 @@ class DashboardService
                 ->where('attendable_type', Student::class)
                 ->whereDate('date', $date)
                 ->selectRaw("status, COUNT(*) as c")
+                ->groupBy('status')
                 ->pluck('c', 'status');
 
             $present[] = (int) ($counts['present'] ?? 0);
@@ -255,7 +257,7 @@ class DashboardService
         $sessionId = $session?->id;
         $today = Carbon::today();
         $staffToday = \App\Models\StaffAttendance::where('school_id', $school->id)
-            ->whereDate('date', $today)->selectRaw('status, COUNT(*) as c')->pluck('c', 'status');
+            ->whereDate('date', $today)->selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status');
         $results = \App\Models\ExamResult::query()
             ->whereHas('exam', fn ($q) => $q->where('school_id', $school->id)
                 ->when($sessionId, fn ($qq) => $qq->where('academic_session_id', $sessionId)))->get();

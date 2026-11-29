@@ -81,7 +81,9 @@ class AdmissionService
     public static function funnel($school): array
     {
         $counts = Admission::where('school_id', $school->id)
-            ->selectRaw('status, COUNT(*) as c')->pluck('c', 'status');
+            ->selectRaw('status, COUNT(*) as c')
+            ->groupBy('status')
+            ->pluck('c', 'status');
         $out = [];
         foreach (Admission::STATUSES as $status) {
             $out[$status] = (int) ($counts[$status] ?? 0);
