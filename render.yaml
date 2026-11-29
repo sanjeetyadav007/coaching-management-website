@@ -1,0 +1,46 @@
+# SCHOOL OS — Render deployment (Blueprint)
+# Create the service AFTER the code is pushed to GitHub (Render dashboard or
+# Blueprint sync). All secrets are set in the Render dashboard, never in this file.
+# Region: Singapore — closest Render region to the TiDB Cloud cluster (ap-southeast-1).
+services:
+  - type: web
+    name: school-os
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: SCHOOL OS
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      # APP_URL is set to the real Render URL after the service is created.
+      - key: APP_URL
+        value: https://school-os.onrender.com
+      - key: APP_KEY
+        sync: false
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_DATABASE
+        value: schoolos
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # TiDB Cloud requires SSL. DB_SSL_CA / DB_SSL_VERIFY are read by
+      # config/database.php; leave DB_SSL_CA empty to use the system CA bundle.
+      - key: DB_SSL_CA
+        sync: false
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
