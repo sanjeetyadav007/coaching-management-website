@@ -3,7 +3,7 @@
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Foundation, brand identity & design system | ✅ Complete — 2026-11-30, commit `3d9d76e5509b45ed0c538f9b15141dc74617d737` |
-| 2 | Authentication, users, roles & core school management | ✅ Complete — 2026-11-30 (SHA below) |
+| 2 | Authentication, users, roles & core school management | ✅ Complete — 2026-11-30, commit `2eb432b0b3b7e22a052a756850bc70a0649667d8` |
 | 3 | Academics, timetable & attendance engine | Planned |
 | 4 | Complete fees management & finance ERP | Planned |
 | 5 | Examinations, HR, payroll & school operations | Planned |
@@ -23,5 +23,9 @@
 - Tests: 35 passed (181 assertions) — 12 Phase 1 + 21 Phase 2 + 2 example.
   Local testing on SQLite only; TiDB is unreachable from this VM (sandbox
   blocks raw TCP) and remains UNVERIFIED — live-DB check needs Render.
-- Commit SHA: _filled in at push time — see run log
-  `~/workspace/goals/school-os-enterprise-school-erp/hidden_files/phase2-run-log.md`.
+- Commit SHA: `2eb432b0b3b7e22a052a756850bc70a0649667d8` (220 files, 966 KiB).
+- TLS fix shipped first as its own commit `9eeced424fdcd4d759e8c838fcc9cdb0e5f9cc25`
+  (TiDB "insecure transport" — MySQL SSL CA defaults to the system bundle;
+  Dockerfile installs ca-certificates; entrypoint retries 10x15s with logging).
+  Live verification of the TLS fix is pending the parent's check of the home
+  page after the Render redeploy.
