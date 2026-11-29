@@ -18,6 +18,10 @@ WORKDIR /var/www/html
 # App code (vendor/ and .env are NOT copied: .dockerignore excludes them)
 COPY . .
 
+# bootstrap/cache is gitignored, so create Laravel's writable directories
+# before composer install: its post-autoload-dump step needs bootstrap/cache.
+RUN mkdir -p bootstrap/cache storage/framework/cache storage/framework/sessions storage/framework/views storage/logs
+
 RUN composer install --no-dev --optimize-autoloader --no-interaction --no-progress \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
