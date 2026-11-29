@@ -5,7 +5,7 @@
 | 1 | Foundation, brand identity & design system | ✅ Complete — 2026-11-30, commit `3d9d76e5509b45ed0c538f9b15141dc74617d737` |
 | 2 | Authentication, users, roles & core school management | ✅ Complete — 2026-11-30, commit `2eb432b0b3b7e22a052a756850bc70a0649667d8` |
 | 3 | Academics, timetable & attendance engine | ✅ Complete — 2026-11-30, commit `4072d18b758e69719d4d98d10c6944f305a2a833` |
-| 4 | Complete fees management & finance ERP | ✅ Complete — 2026-11-30, commit `PHASE4_SHA` |
+| 4 | Complete fees management & finance ERP | ✅ Complete — 2026-11-30, commit `d9b83352f6a81c0a5a8214a9b761a7365417e5cc` |
 | 5 | Examinations, HR, payroll & school operations | Planned |
 | 6 | Communication, reporting, analytics & automation | Planned |
 | 7 | Security, integrations, QA & production launch | Planned |
@@ -107,4 +107,4 @@
   FeeConcession, Account and Expense.
 - Tests: 86 passed (451 assertions) — 66 baseline + 20 Phase 4.
   Local testing on SQLite only; TiDB remains UNVERIFIED from this VM.
-- Commit SHA: `PHASE4_SHA`.
+- Commit SHA: `d9b83352f6a81c0a5a8214a9b761a7365417e5cc`.
