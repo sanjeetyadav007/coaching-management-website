@@ -5,7 +5,7 @@
 | 1 | Foundation, brand identity & design system | ✅ Complete — 2026-11-30, commit `3d9d76e5509b45ed0c538f9b15141dc74617d737` |
 | 2 | Authentication, users, roles & core school management | ✅ Complete — 2026-11-30, commit `2eb432b0b3b7e22a052a756850bc70a0649667d8` |
 | 3 | Academics, timetable & attendance engine | ✅ Complete — 2026-11-30, commit `4072d18b758e69719d4d98d10c6944f305a2a833` |
-| 4 | Complete fees management & finance ERP | Planned |
+| 4 | Complete fees management & finance ERP | ✅ Complete — 2026-11-30, commit `PHASE4_SHA` |
 | 5 | Examinations, HR, payroll & school operations | Planned |
 | 6 | Communication, reporting, analytics & automation | Planned |
 | 7 | Security, integrations, QA & production launch | Planned |
@@ -64,3 +64,47 @@
 - Tests: 66 passed (350 assertions) — 39 baseline + 11 Phase 3 + 16 security.
   Local testing on SQLite only; TiDB remains UNVERIFIED from this VM.
 - Commit SHA: `4072d18b758e69719d4d98d10c6944f305a2a833`.
+
+## Phase 4 — what landed (2026-11-30)
+
+- Fee structure: 13 configurable fee heads with class/section/student/
+  session scoping and monthly / quarterly / half-yearly / annual / one-time /
+  custom-installment plans. All money is integer paise (`App\Support\Money`).
+- Demand engine: plan-aware monthly generation, specificity student > section
+  > class > school, approved concessions applied at generation, late-fee
+  rules (flat / per-day / percentage) with grace periods. Duplicate-proof by
+  a unique DB constraint (school, student, fee head, billing period,
+  installment) — a second run is a no-op, proven by test.
+- Payments: cash, UPI, bank transfer, cheque, online gateway, other; full /
+  partial / advance; multi-head allocations in one transaction; cheque
+  verification; cancellation keeps the receipt VOIDED (number never reused);
+  refunds with approver != requester and audit trail; receipt PDF + print.
+  Transaction-safe and idempotent (double-submit, same key = one payment).
+- Concessions & scholarships: percentage / fixed / sibling / staff /
+  scholarship / assistance, approval by someone other than the requester.
+- Student fee ledger: demands, payments, concessions, adjustments, refunds,
+  late fees, outstanding and closing balances from real records; seeded demo
+  demands/payments write ledger entries so reports and ledger agree (tested).
+- Parent fee portal: linked children only (server-side), demands, outstanding,
+  payment history, concessions, receipt downloads, in-app reminders; Razorpay
+  checkout when connected, clear "Not connected" state otherwise.
+- Reports: collection, outstanding, defaulter, fee-head, class, concession,
+  refund, late-fee, advance — session/month/class/section/date filters,
+  pagination, CSV / Excel / PDF export.
+- Accounting: default chart of accounts, balanced double-entry journals and
+  vouchers, general ledger, trial balance (must balance — tested), profit &
+  loss, balance sheet, cash flow, bank reconciliation. Demands are never
+  income — only cash received is posted.
+- Expenses: categories mapped to expense accounts, vendor bills, approval
+  (not by the requester), payment posts a balanced journal entry; attachments
+  allowlisted on private storage with authorised download.
+- Razorpay: SDK installed; order creation, server-side signature verification,
+  signature-verified idempotent webhooks, failed-payment handling, refunds,
+  reconciliation. Integration-ready, "Not connected" without env credentials;
+  no card details stored anywhere.
+- RBAC: new `accounting` module (9 permissions, 234 total); Accountant and
+  Fees Manager hold all `accounting.*`; policies on FeeDemand, FeePayment,
+  FeeConcession, Account and Expense.
+- Tests: 86 passed (451 assertions) — 66 baseline + 20 Phase 4.
+  Local testing on SQLite only; TiDB remains UNVERIFIED from this VM.
+- Commit SHA: `PHASE4_SHA`.

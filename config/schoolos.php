@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '1.2.0-phase3',
+    'version' => '1.3.0-phase4',
 
     /*
     | Sidebar menu. Each item may carry a `permission` key (permission slug).
@@ -50,9 +50,24 @@ return [
             ['label' => 'Biometric (not connected)', 'route' => 'attendance.biometric', 'permission' => 'attendance.view'],
             ['label' => 'Staff Attendance', 'route' => 'placeholder.show', 'route_params' => ['module' => 'staff-attendance'], 'permission' => 'attendance.view', 'phase' => 3],
         ]],
-        ['label' => 'Fees & Finance', 'icon' => 'wallet', 'permission' => 'fees.view', 'section' => 'School', 'phase' => 4, 'children' => [
-            ['label' => 'Fee Collection', 'route' => 'placeholder.show', 'route_params' => ['module' => 'fees'], 'permission' => 'fees.view', 'phase' => 4],
-            ['label' => 'Accounting', 'route' => 'placeholder.show', 'route_params' => ['module' => 'accounting'], 'permission' => 'fees.view', 'phase' => 4],
+        ['label' => 'Fees & Finance', 'icon' => 'wallet', 'permission' => 'fees.view', 'section' => 'School', 'children' => [
+            ['label' => 'Fees Overview', 'route' => 'fees.dashboard', 'permission' => 'fees.view'],
+            ['label' => 'Fee Heads', 'route' => 'fees.heads.index', 'permission' => 'fees.view'],
+            ['label' => 'Fee Structures', 'route' => 'fees.structures.index', 'permission' => 'fees.view'],
+            ['label' => 'Fee Demands', 'route' => 'fees.demands.index', 'permission' => 'fees.view'],
+            ['label' => 'Payments & Receipts', 'route' => 'fees.payments.index', 'permission' => 'fees.view'],
+            ['label' => 'Concessions', 'route' => 'fees.concessions.index', 'permission' => 'fees.view'],
+            ['label' => 'Refunds', 'route' => 'fees.refunds.index', 'permission' => 'fees.view'],
+            ['label' => 'Fee Reports', 'route' => 'fees.reports.index', 'permission' => 'fees.view'],
+            ['label' => 'Parent Fee Portal', 'route' => 'fees.parent-portal', 'permission' => 'fees.view'],
+            ['label' => 'Accounting', 'route' => 'accounting.dashboard', 'permission' => 'accounting.view'],
+            ['label' => 'Chart of Accounts', 'route' => 'accounting.accounts.index', 'permission' => 'accounting.view'],
+            ['label' => 'Journal & Vouchers', 'route' => 'accounting.journals.index', 'permission' => 'accounting.view'],
+            ['label' => 'Trial Balance', 'route' => 'accounting.trial-balance', 'permission' => 'accounting.view'],
+            ['label' => 'Profit & Loss', 'route' => 'accounting.profit-loss', 'permission' => 'accounting.view'],
+            ['label' => 'Balance Sheet', 'route' => 'accounting.balance-sheet', 'permission' => 'accounting.view'],
+            ['label' => 'Expenses', 'route' => 'expenses.index', 'permission' => 'accounting.view'],
+            ['label' => 'Razorpay Settings', 'route' => 'razorpay.settings', 'permission' => 'fees.manage'],
         ]],
         ['label' => 'Examinations', 'icon' => 'file-text', 'permission' => 'exams.view', 'section' => 'School', 'phase' => 5, 'children' => [
             ['label' => 'Exams', 'route' => 'placeholder.show', 'route_params' => ['module' => 'examinations'], 'permission' => 'exams.view', 'phase' => 5],

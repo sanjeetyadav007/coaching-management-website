@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SecurityHeaders::class,
             \App\Http\Middleware\EnsurePasswordChanged::class,
         ]);
+        // Razorpay cannot send a CSRF token; its webhook is verified by
+        // HMAC signature inside the controller instead.
+        $middleware->validateCsrfTokens(except: ['razorpay/webhook']);
         $middleware->alias([
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,

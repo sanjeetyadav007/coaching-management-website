@@ -20,6 +20,7 @@ use App\Models\Department;
 use App\Models\Employee;
 use App\Models\FeeDemand;
 use App\Models\FeePayment;
+use App\Services\LedgerService;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\SchoolEvent;
@@ -159,22 +160,38 @@ class DemoDataSeeder extends Seeder
                 [
                     'school_id' => $school->id,
                     'billing_month' => $billingMonth,
+                    'billing_period' => now()->startOfMonth()->format('Y-m'),
                     'amount' => 2500.00,
+                    'amount_paise' => 250000,
                     'due_date' => now()->startOfMonth()->addDays(9)->toDateString(),
                     'status' => $i < 5 ? 'paid' : 'unpaid',
                 ]
             );
 
+            // Keep the student ledger in sync: a seeded demand is a ledger
+            // charge and a seeded payment is a ledger credit (only on first create).
+            if ($demand->wasRecentlyCreated) {
+                LedgerService::append($school->id, $student->id, $session->id, 'demand', 250000, FeeDemand::class, $demand->id, 'Fee demand — Tuition Fee ('.now()->startOfMonth()->format('Y-m').')');
+            }
+
             if ($i < 5) {
-                FeePayment::firstOrCreate(
+                $payment = FeePayment::firstOrCreate(
                     ['receipt_no' => sprintf('RCP-2026-%03d', $i + 1)],
                     [
+                        'school_id' => $school->id,
+                        'student_id' => $student->id,
+                        'academic_session_id' => $session->id,
                         'fee_demand_id' => $demand->id,
                         'amount' => 2500.00,
+                        'amount_paise' => 250000,
                         'method' => $i % 2 === 0 ? 'upi' : 'cash',
+                        'status' => 'verified',
                         'paid_at' => now()->subDays($i),
                     ]
                 );
+                if ($payment->wasRecentlyCreated) {
+                    LedgerService::append($school->id, $student->id, $session->id, 'payment', -250000, FeePayment::class, $payment->id, 'Payment against fee demands — receipt '.$payment->receipt_no);
+                }
             }
         }
 

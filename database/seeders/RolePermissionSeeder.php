@@ -34,7 +34,7 @@ class RolePermissionSeeder extends Seeder
 
     public const MODULES = [
         'dashboard', 'students', 'admissions', 'parents', 'teachers', 'employees',
-        'classes', 'sections', 'subjects', 'sessions', 'attendance', 'fees', 'exams',
+        'classes', 'sections', 'subjects', 'sessions', 'attendance', 'fees', 'accounting', 'exams',
         'settings', 'users', 'roles', 'library', 'transport', 'hostel', 'inventory', 'reports',
         'academics', 'timetable', 'homework', 'discipline',
     ];
@@ -88,7 +88,7 @@ class RolePermissionSeeder extends Seeder
         $assign('School Admin', array_values(array_diff($all, ['users.manage', 'settings.manage'])));
         $assign('Principal', array_merge(
             $this->slugsForModules(['students', 'admissions', 'parents', 'teachers', 'employees', 'classes', 'sections', 'subjects', 'sessions', 'attendance', 'exams', 'academics', 'timetable', 'homework', 'discipline'], ['view', 'manage', 'approve', 'export', 'print']),
-            ['dashboard.view', 'fees.view', 'fees.export', 'settings.view', 'users.view', 'reports.view']
+            ['dashboard.view', 'fees.view', 'fees.export', 'accounting.view', 'accounting.export', 'settings.view', 'users.view', 'reports.view']
         ));
         $assign('Vice Principal', array_merge(
             $this->slugsForModules(['students', 'admissions', 'parents', 'teachers', 'employees', 'classes', 'sections', 'subjects', 'sessions', 'attendance', 'exams', 'academics', 'timetable', 'homework', 'discipline'], ['view', 'manage', 'export', 'print']),
@@ -96,10 +96,12 @@ class RolePermissionSeeder extends Seeder
         ));
         $assign('Accountant', array_merge(
             $this->slugsForModules(['fees'], self::ACTIONS),
+            $this->slugsForModules(['accounting'], self::ACTIONS),
             ['dashboard.view', 'students.view', 'students.export', 'parents.view']
         ));
         $assign('Fees Manager', array_merge(
             $this->slugsForModules(['fees'], self::ACTIONS),
+            $this->slugsForModules(['accounting'], self::ACTIONS),
             ['dashboard.view', 'students.view', 'students.export', 'parents.view']
         ));
         $assign('Admission Officer', array_merge(

@@ -93,9 +93,10 @@ is complete underneath it).
   custom role creator with per-module permission matrix.
 
 Phase 3 (Academics, Timetable, Attendance, Homework, Discipline, Session
-Rollover) is built. Modules not yet built (Fees, Exams, HR/Payroll, Library,
-Transport, Hostel, Inventory, Reports) link to honest "Coming in Phase N"
-pages — there are no dead links and no fake module UIs.
+Rollover) is built. Phase 4 (Fees & Finance ERP) is built. Modules not yet
+built (Exams, HR/Payroll, Library, Transport, Hostel, Inventory, Reports)
+link to honest "Coming in Phase N" pages — there are no dead links and no
+fake module UIs.
 
 ## Phase 3 — Academics, timetable & attendance engine
 
@@ -129,6 +130,57 @@ no privilege escalation via role assignment, security headers, secure
 session cookies in production, allowlisted uploads on private storage
 with authorised downloads. See `docs/PHASES.md` and
 `tests/Feature/SecurityTest.php`.
+
+
+## Phase 4 — Fees & Finance ERP
+
+- Fee structure: 13 configurable fee heads (admission, tuition, monthly,
+  annual, development, computer, examination, library, activity, transport,
+  hostel, laboratory, miscellaneous) with class-wise, section-wise,
+  student-specific and session-wise fees; monthly / quarterly / half-yearly /
+  annual / one-time / custom-installment plans.
+- Monthly demand-generation engine: session-wise schedules, configurable due
+  dates, student-specific schedules, installment generation, pending-demand
+  tracking, automatic outstanding calculation, late-fee rules (flat, per-day,
+  percentage) with grace periods, and approved-concession application.
+  Duplicate demands are prevented by a database unique constraint
+  (school, student, fee head, billing period, installment) — a second
+  generation run is a no-op, proven by test.
+- Payment management: cash, UPI, bank transfer, cheque, online gateway and
+  other methods; full, partial and advance payments; one payment across
+  several fee heads; verification (cheques stay pending until verified),
+  cancellation (receipt stays VOIDED, number never reused), refunds with
+  approval workflow and audit trail, payment history, receipt PDF + print.
+  Transaction-safe, idempotent (double-submit with the same key creates
+  exactly one payment — proven by test). All money is integer paise.
+- Concessions & scholarships: percentage + fixed, sibling, staff-child,
+  scholarships, financial assistance — approval must come from someone
+  other than the requester (enforced in service, policy and tests).
+- Student fee ledger: opening balance, demands, payments, discounts,
+  adjustments, refunds, late fees, outstanding and closing balances, all
+  computed from real records; reports agree with the ledger (tested).
+- Parent fee portal: linked children only (server-side), fee structure,
+  monthly demands, outstanding fees, payment history, concessions, due
+  dates, receipt downloads, in-app payment reminders; online payment via
+  Razorpay when connected, otherwise a clear "Not connected" state.
+- Financial reporting: daily/monthly/session-wise collection, class-wise,
+  fee-head-wise, student ledger, outstanding, defaulter, concession, refund,
+  payment-method, late-fee and advance reports — session/month/class/section/
+  date filters, pagination, CSV / Excel / PDF export.
+- Accounting (double-entry, balanced): chart of accounts, income/expense/
+  cash-and-bank accounts, journal + payment/receipt/expense vouchers,
+  general ledger, trial balance (must balance — tested), profit & loss,
+  balance sheet, cash flow, bank reconciliation. Demands are never income:
+  only cash actually received is posted.
+- Expense management: categories mapped to expense accounts, vendor details,
+  bills/invoices, approval (not by the requester), payment status,
+  attachments (allowlisted types, private disk, authorised download),
+  monthly expense reports. Paying posts a balanced journal entry.
+- Razorpay: order creation, server-side signature verification, webhook
+  handling (signature-verified, idempotent), failed-payment handling,
+  refund handling, reconciliation view. **Integration-ready and labelled
+  "Not connected" until credentials exist** — keys come from the environment
+  only, never stored in the repo; no card details are ever stored.
 
 ## Quick start (local development)
 

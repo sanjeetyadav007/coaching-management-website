@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\FeeController;
+use App\Http\Controllers\RazorpayController;
 use App\Http\Controllers\AcademicsController;
 use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\AttendanceController;
@@ -29,6 +33,15 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
+
+// Razorpay webhook: public, signature-verified inside the controller.
+// CSRF does not apply (Razorpay cannot send a CSRF token).
+Route::post('/razorpay/webhook', [RazorpayController::class, 'webhook'])
+    ->name('razorpay.webhook')
+    ->withoutMiddleware([
+        \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class,
+        \App\Http\Middleware\EnsurePasswordChanged::class,
+    ]);
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -394,6 +407,111 @@ Route::middleware('permission:sessions.view')->group(function () {
         Route::get('/rollover/create', [RolloverController::class, 'create'])->name('rollover.create');
         Route::post('/rollover', [RolloverController::class, 'store'])->name('rollover.store');
         Route::get('/rollover/{run}', [RolloverController::class, 'show'])->name('rollover.show');
+    });
+
+    // --- Phase 4: Fees & Finance ---
+    // Literal /create routes register BEFORE /{id} show routes (route order matters).
+    Route::middleware('permission:fees.create')->group(function () {
+        Route::get('/fees/structures/create', [FeeController::class, 'structureForm'])->name('fees.structures.create');
+        Route::get('/fees/payments/create', [FeeController::class, 'paymentForm'])->name('fees.payments.create');
+        Route::get('/fees/generate', [FeeController::class, 'generateForm'])->name('fees.generate.form');
+    });
+    Route::middleware('permission:fees.view')->group(function () {
+        Route::get('/fees', [FeeController::class, 'dashboard'])->name('fees.dashboard');
+        Route::get('/fees/heads', [FeeController::class, 'heads'])->name('fees.heads.index');
+        Route::get('/fees/structures', [FeeController::class, 'structures'])->name('fees.structures.index');
+        Route::get('/fees/demands', [FeeController::class, 'demands'])->name('fees.demands.index');
+        Route::get('/fees/demands/{demand}', [FeeController::class, 'demandShow'])->name('fees.demands.show');
+        Route::get('/fees/payments', [FeeController::class, 'payments'])->name('fees.payments.index');
+        Route::get('/fees/payments/{payment}', [FeeController::class, 'paymentShow'])->name('fees.payments.show');
+        Route::get('/fees/payments/{payment}/receipt.pdf', [FeeController::class, 'receiptPdf'])->name('fees.payments.receipt-pdf');
+        Route::get('/fees/payments/{payment}/receipt', [FeeController::class, 'receiptPrint'])->name('fees.payments.receipt-print');
+        Route::get('/fees/ledger/{student}', [FeeController::class, 'ledger'])->name('fees.ledger');
+        Route::get('/fees/concessions', [FeeController::class, 'concessions'])->name('fees.concessions.index');
+        Route::get('/fees/refunds', [FeeController::class, 'refunds'])->name('fees.refunds.index');
+        Route::get('/fees/reports', [FeeController::class, 'reports'])->name('fees.reports.index');
+        Route::get('/fees/parent-portal', [FeeController::class, 'parentPortal'])->name('fees.parent-portal');
+        Route::get('/fees/razorpay/reconciliation', [RazorpayController::class, 'reconciliation'])->name('razorpay.reconciliation');
+    });
+    Route::middleware('permission:fees.create')->group(function () {
+        Route::post('/fees/structures', [FeeController::class, 'structureStore'])->name('fees.structures.store');
+        Route::post('/fees/payments', [FeeController::class, 'paymentStore'])->name('fees.payments.store');
+        Route::post('/fees/concessions', [FeeController::class, 'concessionStore'])->name('fees.concessions.store');
+        Route::post('/fees/generate', [FeeController::class, 'generate'])->name('fees.generate');
+    });
+    Route::middleware('permission:fees.edit')->group(function () {
+        Route::post('/fees/heads', [FeeController::class, 'headStore'])->name('fees.heads.store');
+        Route::put('/fees/heads/{head}', [FeeController::class, 'headUpdate'])->name('fees.heads.update');
+        Route::get('/fees/structures/{structure}/edit', [FeeController::class, 'structureForm'])->name('fees.structures.edit');
+        Route::put('/fees/structures/{structure}', [FeeController::class, 'structureUpdate'])->name('fees.structures.update');
+        Route::post('/fees/demands/{demand}/waive', [FeeController::class, 'demandWaive'])->name('fees.demands.waive');
+        Route::post('/fees/demands/{demand}/cancel', [FeeController::class, 'demandCancel'])->name('fees.demands.cancel');
+        Route::post('/fees/payments/{payment}/verify', [FeeController::class, 'paymentVerify'])->name('fees.payments.verify');
+        Route::post('/fees/payments/{payment}/cancel', [FeeController::class, 'paymentCancel'])->name('fees.payments.cancel');
+        Route::post('/fees/payments/{payment}/refunds', [FeeController::class, 'refundStore'])->name('fees.refunds.store');
+        Route::post('/fees/late-fees/apply', [FeeController::class, 'applyLateFees'])->name('fees.late-fees.apply');
+        Route::post('/fees/reminders', [FeeController::class, 'sendReminders'])->name('fees.reminders');
+    });
+    Route::middleware('permission:fees.approve')->group(function () {
+        Route::post('/fees/concessions/{concession}/approve', [FeeController::class, 'concessionApprove'])->name('fees.concessions.approve');
+        Route::post('/fees/concessions/{concession}/reject', [FeeController::class, 'concessionReject'])->name('fees.concessions.reject');
+        Route::post('/fees/refunds/{refund}/process', [FeeController::class, 'refundProcess'])->name('fees.refunds.process');
+    });
+    Route::middleware('permission:fees.delete')->group(function () {
+        Route::delete('/fees/heads/{head}', [FeeController::class, 'headDestroy'])->name('fees.heads.destroy');
+        Route::delete('/fees/structures/{structure}', [FeeController::class, 'structureDestroy'])->name('fees.structures.destroy');
+    });
+    Route::middleware('permission:fees.view')->group(function () {
+        Route::post('/fees/razorpay/orders', [RazorpayController::class, 'createOrder'])->name('razorpay.orders.store');
+        Route::post('/fees/razorpay/callback', [RazorpayController::class, 'callback'])->name('razorpay.callback');
+    });
+    Route::middleware('permission:fees.manage')->group(function () {
+        Route::get('/fees/razorpay/settings', [RazorpayController::class, 'settings'])->name('razorpay.settings');
+        Route::put('/fees/razorpay/settings', [RazorpayController::class, 'settingsUpdate'])->name('razorpay.settings.update');
+    });
+
+    // --- Phase 4: Accounting ---
+    Route::middleware('permission:accounting.create')->group(function () {
+        Route::get('/accounting/journals/create', [AccountingController::class, 'journalForm'])->name('accounting.journals.create');
+    });
+    Route::middleware('permission:accounting.view')->group(function () {
+        Route::get('/accounting', [AccountingController::class, 'dashboard'])->name('accounting.dashboard');
+        Route::get('/accounting/accounts', [AccountingController::class, 'accounts'])->name('accounting.accounts.index');
+        Route::get('/accounting/journals', [AccountingController::class, 'journals'])->name('accounting.journals.index');
+        Route::get('/accounting/journals/{entry}', [AccountingController::class, 'journalShow'])->name('accounting.journals.show');
+        Route::get('/accounting/ledger', [AccountingController::class, 'generalLedger'])->name('accounting.ledger');
+        Route::get('/accounting/ledger/{account}', [AccountingController::class, 'generalLedger'])->name('accounting.ledger.account');
+        Route::get('/accounting/trial-balance', [AccountingController::class, 'trialBalance'])->name('accounting.trial-balance');
+        Route::get('/accounting/profit-loss', [AccountingController::class, 'profitLoss'])->name('accounting.profit-loss');
+        Route::get('/accounting/balance-sheet', [AccountingController::class, 'balanceSheet'])->name('accounting.balance-sheet');
+        Route::get('/accounting/cash-flow', [AccountingController::class, 'cashFlow'])->name('accounting.cash-flow');
+        Route::get('/accounting/reconciliations', [AccountingController::class, 'reconciliations'])->name('accounting.reconciliations.index');
+    });
+    Route::middleware('permission:accounting.create')->group(function () {
+        Route::post('/accounting/accounts', [AccountingController::class, 'accountStore'])->name('accounting.accounts.store');
+        Route::post('/accounting/journals', [AccountingController::class, 'journalStore'])->name('accounting.journals.store');
+        Route::post('/accounting/reconciliations', [AccountingController::class, 'reconciliationStore'])->name('accounting.reconciliations.store');
+    });
+    Route::middleware('permission:accounting.edit')->group(function () {
+        Route::put('/accounting/accounts/{account}', [AccountingController::class, 'accountUpdate'])->name('accounting.accounts.update');
+    });
+
+    // --- Phase 4: Expenses ---
+    Route::middleware('permission:accounting.view')->group(function () {
+        Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+        Route::get('/expenses/{expense}', [ExpenseController::class, 'show'])->name('expenses.show');
+        Route::get('/expenses/{expense}/attachment', [ExpenseController::class, 'downloadAttachment'])->name('expenses.attachment.download');
+    });
+    Route::middleware('permission:accounting.create')->group(function () {
+        Route::get('/expenses-create', [ExpenseController::class, 'create'])->name('expenses.create');
+        Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+    });
+    Route::middleware('permission:accounting.approve')->group(function () {
+        Route::post('/expenses/{expense}/approve', [ExpenseController::class, 'approve'])->name('expenses.approve');
+        Route::post('/expenses/{expense}/reject', [ExpenseController::class, 'reject'])->name('expenses.reject');
+    });
+    Route::middleware('permission:accounting.edit')->group(function () {
+        Route::post('/expenses/{expense}/pay', [ExpenseController::class, 'pay'])->name('expenses.pay');
     });
 
     Route::get('/placeholder/{module}', [PlaceholderController::class, 'show'])->name('placeholder.show');
