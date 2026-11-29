@@ -15,13 +15,19 @@ class AdminUserSeeder extends Seeder
         $school = School::where('slug', 'demo-public-school')->first();
         $role = Role::where('slug', 'super-admin')->firstOrFail();
 
-        // Password comes from the environment (coordinator sets SEED_ADMIN_PASSWORD).
-        // If unset, generate a random one and print it so the coordinator can record it.
-        // Never hardcode a password literal here.
+        // SECURITY: no hardcoded fallback, no generated-and-printed password.
+        // SEED_ADMIN_PASSWORD is REQUIRED outside the testing environment.
+        // In tests the password is a per-run random value that is never printed.
         $password = env('SEED_ADMIN_PASSWORD');
         if (empty($password)) {
-            $password = Str::random(12);
-            $this->command->info("SEED_ADMIN_PASSWORD was not set — generated admin password: {$password}");
+            if (app()->environment('testing')) {
+                $password = Str::random(16);
+            } else {
+                throw new \RuntimeException(
+                    'SEED_ADMIN_PASSWORD is not set. Refusing to seed an admin account with a default or printed password. '.
+                    'Set SEED_ADMIN_PASSWORD in the environment (Render dashboard for production) and re-run the seeder.'
+                );
+            }
         }
 
         $admin = User::firstOrCreate(
@@ -34,6 +40,7 @@ class AdminUserSeeder extends Seeder
                 'campus_id' => $school?->campuses()->where('is_main', true)->first()?->id,
                 'status' => 'active',
                 'email_verified_at' => now(),
+                'must_change_password' => true,
             ]
         );
 

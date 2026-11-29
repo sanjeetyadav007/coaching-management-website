@@ -13,6 +13,9 @@ class StudentPolicy
         if (! $user->can('students.view')) {
             return false;
         }
+        if ($user->hasRoleName('Student')) {
+            return $student->user_id === $user->id;
+        }
         if ($user->hasRoleName('Parent/Guardian')) {
             return in_array($student->id, $user->linkedStudentIds(), true);
         }

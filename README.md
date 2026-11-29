@@ -92,9 +92,43 @@ is complete underneath it).
 - **Users & roles admin** — user CRUD, role assignment, activation toggle,
   custom role creator with per-module permission matrix.
 
-Modules not yet built (Attendance, Fees, Exams, HR/Payroll, Library,
+Phase 3 (Academics, Timetable, Attendance, Homework, Discipline, Session
+Rollover) is built. Modules not yet built (Fees, Exams, HR/Payroll, Library,
 Transport, Hostel, Inventory, Reports) link to honest "Coming in Phase N"
 pages — there are no dead links and no fake module UIs.
+
+## Phase 3 — Academics, timetable & attendance engine
+
+- Academic session engine: multiple sessions, activation (exactly one
+  current), closure, and a rollover workflow that writes a
+  `student_academic_history` row *before* moving each student, so promotion
+  never overwrites historical records.
+- Academics: subject groups, syllabus chapters, learning objectives, lesson
+  plans, class diaries, academic calendar (holidays + school events),
+  academic progress tracking.
+- Timetable: period/classroom configuration, class + teacher timetables,
+  conflict detection that blocks double-booked teachers and rooms,
+  substitute teachers, publishing, printable timetables.
+- Attendance: manual marking, QR / ID-card check-in, corrections with
+  approval, locking, late/early tracking, percentage maths, low-attendance
+  alerts, analytics, CSV export. Face/biometric attendance is
+  **integration-ready only** — consent records + settings, clearly labelled
+  "Not connected"; no provider is configured and none is pretended.
+- Homework: creation, due dates, attachments (allowlisted types, private
+  storage), submissions, grading, pending lists, parent visibility limited
+  to their linked children.
+- Discipline & wellbeing: behaviour records, incidents, actions, counselling,
+  follow-ups, parent communication, restricted notes visible only to senior staff.
+- Student self-view: `students.user_id` links a student record to its login
+  account; a signed-in Student sees only their own record.
+
+Security (Phase 3 pass): no default seed passwords (seeders fail loudly
+without `SEED_ADMIN_PASSWORD` / `SEED_DEMO_PASSWORD`), forced password
+change on first login, server-side school scoping on every controller,
+no privilege escalation via role assignment, security headers, secure
+session cookies in production, allowlisted uploads on private storage
+with authorised downloads. See `docs/PHASES.md` and
+`tests/Feature/SecurityTest.php`.
 
 ## Quick start (local development)
 
@@ -102,7 +136,7 @@ pages — there are no dead links and no fake module UIs.
 composer install
 cp .env.example .env
 php artisan key:generate
-SEED_ADMIN_PASSWORD='choose-a-strong-password' php artisan migrate:fresh --seed
+php artisan migrate:fresh --seed   # requires SEED_ADMIN_PASSWORD + SEED_DEMO_PASSWORD in .env (see below)
 php artisan serve
 ```
 
@@ -110,10 +144,26 @@ Open http://localhost:8000 and sign in with the seeded admin account
 (`admin@schoolos.local` + the `SEED_ADMIN_PASSWORD` you set). The seeder
 creates a generic demo school ("Demo Public School") with demo students,
 employees, attendance and fee records so the dashboard is demonstrable.
-Demo accounts for testing RBAC scoping (passwords from `SEED_DEMO_PASSWORD`,
-or a random value printed by the seeder if unset): `parent@schoolos.local`
-(Parent/Guardian, linked only to demo student Aarav Sharma) and
-`teacher@schoolos.local` (Teacher, assigned to Class 1 English).
+Demo accounts for testing RBAC scoping (passwords from `SEED_DEMO_PASSWORD`):
+`parent@schoolos.local` (Parent/Guardian, linked only to demo student Aarav Sharma),
+`teacher@schoolos.local` (Teacher, assigned to Class 1 English) and
+`student@schoolos.local` (Student, linked to Aarav Sharma).
+
+## Seeding & first admin (security)
+
+`SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD` are **required** to seed.
+The seeders refuse to run without them — there is no default password and
+nothing is ever printed to the console. (In the `testing` environment only,
+a per-run random password is used instead, never printed.)
+
+- Local: set both in your `.env` (gitignored), then `php artisan migrate:fresh --seed`.
+- Render (production): set both as environment variables in the Render
+  dashboard, then run `php artisan migrate:fresh --seed` from a Render shell.
+  The live database currently has no users; do not create any live account
+  outside this process.
+- The seeded admin must change its password on first login
+  (`must_change_password`); every other page redirects to the change-password
+  screen until it is changed. A password reset also clears the flag.
 
 Local development uses SQLite by default (zero setup).
 

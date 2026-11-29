@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '1.1.0-phase2',
+    'version' => '1.2.0-phase3',
 
     /*
     | Sidebar menu. Each item may carry a `permission` key (permission slug).
@@ -18,14 +18,36 @@ return [
             ['label' => 'Parents', 'route' => 'parents.index', 'permission' => 'parents.view'],
         ]],
         ['label' => 'Academics', 'icon' => 'book-open', 'permission' => 'classes.view', 'section' => 'School', 'children' => [
+            ['label' => 'Academics Overview', 'route' => 'academics.index', 'permission' => 'academics.view'],
             ['label' => 'Classes & Sections', 'route' => 'classes.index', 'permission' => 'classes.view'],
             ['label' => 'Subjects', 'route' => 'subjects.index', 'permission' => 'subjects.view'],
+            ['label' => 'Subject Groups', 'route' => 'academics.groups', 'permission' => 'academics.view'],
+            ['label' => 'Syllabus', 'route' => 'academics.syllabus', 'permission' => 'academics.view'],
+            ['label' => 'Lesson Plans', 'route' => 'academics.lesson-plans', 'permission' => 'academics.view'],
+            ['label' => 'Class Diaries', 'route' => 'academics.diaries', 'permission' => 'academics.view'],
+            ['label' => 'Academic Calendar', 'route' => 'academics.calendar', 'permission' => 'academics.view'],
+            ['label' => 'Academic Progress', 'route' => 'academics.progress', 'permission' => 'academics.view'],
             ['label' => 'Academic Sessions', 'route' => 'sessions.index', 'permission' => 'sessions.view'],
+            ['label' => 'Session Rollover', 'route' => 'rollover.index', 'permission' => 'sessions.manage'],
         ]],
+        ['label' => 'Timetable', 'icon' => 'calendar-days', 'permission' => 'timetable.view', 'section' => 'School', 'children' => [
+            ['label' => 'Class Timetables', 'route' => 'timetable.index', 'permission' => 'timetable.view'],
+            ['label' => 'My Timetable', 'route' => 'timetable.my', 'permission' => 'timetable.view'],
+            ['label' => 'Periods', 'route' => 'timetable.periods', 'permission' => 'timetable.view'],
+            ['label' => 'Classrooms', 'route' => 'timetable.classrooms', 'permission' => 'timetable.view'],
+            ['label' => 'Substitutes', 'route' => 'timetable.substitutes', 'permission' => 'timetable.view'],
+        ]],
+        ['label' => 'Homework', 'icon' => 'book-open-check', 'permission' => 'homework.view', 'section' => 'School', 'route' => 'homework.index'],
+        ['label' => 'Discipline', 'icon' => 'shield-alert', 'permission' => 'discipline.view', 'section' => 'School', 'route' => 'discipline.index'],
         ['label' => 'Teachers', 'icon' => 'graduation-cap', 'permission' => 'teachers.view', 'section' => 'School', 'route' => 'teachers.index'],
         ['label' => 'Employees', 'icon' => 'briefcase', 'permission' => 'employees.view', 'section' => 'School', 'route' => 'employees.index'],
-        ['label' => 'Attendance', 'icon' => 'calendar-check', 'permission' => 'attendance.view', 'section' => 'School', 'phase' => 3, 'children' => [
-            ['label' => 'Student Attendance', 'route' => 'placeholder.show', 'route_params' => ['module' => 'attendance'], 'permission' => 'attendance.view', 'phase' => 3],
+        ['label' => 'Attendance', 'icon' => 'calendar-check', 'permission' => 'attendance.view', 'section' => 'School', 'children' => [
+            ['label' => 'Mark Attendance', 'route' => 'attendance.index', 'permission' => 'attendance.view'],
+            ['label' => 'Analytics', 'route' => 'attendance.analytics', 'permission' => 'attendance.view'],
+            ['label' => 'QR Check-in', 'route' => 'attendance.qr', 'permission' => 'attendance.view'],
+            ['label' => 'Corrections', 'route' => 'attendance.corrections', 'permission' => 'attendance.view'],
+            ['label' => 'Locks', 'route' => 'attendance.locks', 'permission' => 'attendance.view'],
+            ['label' => 'Biometric (not connected)', 'route' => 'attendance.biometric', 'permission' => 'attendance.view'],
             ['label' => 'Staff Attendance', 'route' => 'placeholder.show', 'route_params' => ['module' => 'staff-attendance'], 'permission' => 'attendance.view', 'phase' => 3],
         ]],
         ['label' => 'Fees & Finance', 'icon' => 'wallet', 'permission' => 'fees.view', 'section' => 'School', 'phase' => 4, 'children' => [

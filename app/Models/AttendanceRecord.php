@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class AttendanceRecord extends Model
@@ -23,6 +24,8 @@ class AttendanceRecord extends Model
         'attendable_id',
         'date',
         'status',
+        'class_id', 'section_id', 'subject_id', 'marked_by', 'method',
+        'arrival_time', 'departure_time', 'remarks', 'is_locked',
     ];
 
     protected function casts(): array
@@ -45,5 +48,10 @@ class AttendanceRecord extends Model
     public function attendable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    public function corrections(): HasMany
+    {
+        return $this->hasMany(AttendanceCorrection::class);
     }
 }

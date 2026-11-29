@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Department;
+use App\Models\SubjectGroup;
 use App\Models\Subject;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,6 +28,7 @@ class SubjectController extends Controller
         return view('subjects.form', [
             'subject' => new Subject(['status' => 'active', 'type' => 'core']),
             'departments' => $school ? Department::where('school_id', $school->id)->get() : collect(),
+            'groups' => $school ? SubjectGroup::where('school_id', $school->id)->orderBy('name')->get() : collect(),
         ]);
     }
 
@@ -43,9 +45,11 @@ class SubjectController extends Controller
 
     public function edit(Subject $subject)
     {
+        $this->ensureSchoolScope($subject);
         return view('subjects.form', [
             'subject' => $subject,
             'departments' => Department::where('school_id', $subject->school_id)->get(),
+            'groups' => SubjectGroup::where('school_id', $subject->school_id)->orderBy('name')->get(),
         ]);
     }
 
@@ -73,6 +77,7 @@ class SubjectController extends Controller
             'code' => ['required', 'string', 'max:20', Rule::unique('subjects', 'code')->where('school_id', $schoolId)->ignore($ignoreId)],
             'type' => ['required', Rule::in(['core', 'elective', 'practical', 'activity'])],
             'department_id' => ['nullable', 'uuid', 'exists:departments,id'],
+            'subject_group_id' => ['nullable', 'uuid', 'exists:subject_groups,id'],
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
         ];
     }

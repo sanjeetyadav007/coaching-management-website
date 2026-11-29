@@ -32,6 +32,7 @@ class Phase2Test extends TestCase
     {
         parent::setUp();
         $this->seed();
+        User::query()->update(['must_change_password' => false]);
         $this->admin = User::where('email', 'admin@schoolos.local')->firstOrFail();
         $this->admin->forceFill(['password' => Hash::make('TestAdmin@123')])->save();
         $this->teacherUser = User::where('email', 'teacher@schoolos.local')->firstOrFail();

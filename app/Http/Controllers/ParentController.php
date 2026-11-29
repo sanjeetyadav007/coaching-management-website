@@ -95,6 +95,8 @@ class ParentController extends Controller
             'relationship' => ['required', Rule::in(['father', 'mother', 'guardian', 'parent', 'other'])],
         ]);
         $student = Student::findOrFail($validated['student_id']);
+        $this->ensureSchoolScope($parent);
+        $this->ensureSchoolScope($student);
         abort_if($student->school_id !== $parent->school_id, 422, 'Student belongs to a different school.');
         $parent->students()->syncWithoutDetaching([
             $student->id => ['relationship' => $validated['relationship'], 'is_primary' => false, 'is_emergency_contact' => false],

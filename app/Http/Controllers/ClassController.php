@@ -54,6 +54,7 @@ class ClassController extends Controller
 
     public function show(SchoolClass $class)
     {
+        $this->ensureSchoolScope($class);
         $class->load(['sections.classTeacherEmployee', 'sections.students', 'subjects', 'students', 'academicSession']);
 
         return view('classes.show', [
@@ -105,6 +106,7 @@ class ClassController extends Controller
 
     public function removeSubject(SchoolClass $class, Subject $subject)
     {
+        $this->ensureSchoolScope($class);
         $class->subjects()->detach($subject->id);
 
         return back()->with('success', 'Subject removed from class.');

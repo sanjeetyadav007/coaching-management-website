@@ -21,6 +21,7 @@ class SectionController extends Controller
 
     public function store(Request $request, SchoolClass $class)
     {
+        $this->ensureSchoolScope($class);
         $validated = $request->validate($this->rules($class));
         $validated['class_id'] = $class->id;
         $section = Section::create($validated);
@@ -31,6 +32,8 @@ class SectionController extends Controller
 
     public function edit(SchoolClass $class, Section $section)
     {
+        $this->ensureSchoolScope($class);
+        $this->ensureSchoolScope($section);
         abort_if($section->class_id !== $class->id, 404);
 
         return view('sections.form', [

@@ -44,6 +44,7 @@ class SessionController extends Controller
 
     public function edit(AcademicSession $session)
     {
+        $this->ensureSchoolScope($session);
         return view('sessions.form', ['session' => $session, 'school' => $session->school]);
     }
 

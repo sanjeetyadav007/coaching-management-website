@@ -19,6 +19,7 @@ class Phase1Test extends TestCase
 
         // Seed the full Phase 1 dataset (org, school, roles, demo data).
         $this->seed();
+        User::query()->update(['must_change_password' => false]);
 
         $this->admin = User::where('email', 'admin@schoolos.local')->firstOrFail();
 

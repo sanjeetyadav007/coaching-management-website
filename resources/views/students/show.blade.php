@@ -135,7 +135,7 @@ $tabs = ['overview' => 'Overview', 'personal' => 'Personal', 'parents' => 'Paren
         <x-sos-empty-state icon="folder-open" title="No documents uploaded" description="Birth certificate, previous report cards, photos and other documents live here." />
     @else
     <x-sos-table :headers="['Type', 'Title', 'Uploaded by', 'When', '']">
-        @foreach($student->documents as $d)<tr><td>{{ $d->type }}</td><td>{{ $d->title }}</td><td>{{ $d->uploadedBy?->name ?? '—' }}</td><td>{{ $d->created_at->format('d M Y') }}</td><td class="text-end">@can('students.edit')<form action="{{ route('students.documents.destroy', [$student, $d]) }}" method="POST" class="d-inline" onsubmit="return confirm('Remove this document?')">@csrf @method('DELETE')<x-sos-button type="submit" variant="secondary" size="sm">Remove</x-sos-button></form>@endcan</td></tr>@endforeach
+        @foreach($student->documents as $d)<tr><td>{{ $d->type }}</td><td>{{ $d->title }}</td><td>{{ $d->uploadedBy?->name ?? '—' }}</td><td>{{ $d->created_at->format('d M Y') }}</td><td class="text-end"><a href="{{ route('students.documents.download', [$student, $d]) }}" class="sos-btn sos-btn-secondary sos-btn-sm">Download</a>@can('students.edit')<form action="{{ route('students.documents.destroy', [$student, $d]) }}" method="POST" class="d-inline" onsubmit="return confirm('Remove this document?')">@csrf @method('DELETE')<x-sos-button type="submit" variant="secondary" size="sm">Remove</x-sos-button></form>@endcan</td></tr>@endforeach
     </x-sos-table>
     @endif
 </x-sos-card>

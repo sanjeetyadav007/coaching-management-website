@@ -1,6 +1,12 @@
 <?php
 
+use App\Http\Controllers\AcademicsController;
 use App\Http\Controllers\AdmissionController;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\DisciplineController;
+use App\Http\Controllers\HomeworkController;
+use App\Http\Controllers\RolloverController;
+use App\Http\Controllers\TimetableController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClassController;
 use App\Http\Controllers\DashboardController;
@@ -104,6 +110,7 @@ Route::middleware('permission:students.view')->group(function () {
         Route::get('/students', [StudentController::class, 'index'])->name('students.index');
         Route::get('/students/{student}', [StudentController::class, 'show'])->name('students.show');
         Route::get('/students/{student}/id-card', [StudentController::class, 'idCard'])->name('students.id-card');
+        Route::get('/students/{student}/documents/{document}/download', [StudentController::class, 'downloadDocument'])->name('students.documents.download');
     });
     Route::middleware('permission:students.edit')->group(function () {
         Route::get('/students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit');
@@ -240,6 +247,154 @@ Route::middleware('permission:sessions.view')->group(function () {
         Route::post('/sessions/{session}/close', [SessionController::class, 'close'])->name('sessions.close');
     });
     Route::delete('/sessions/{session}', [SessionController::class, 'destroy'])->name('sessions.destroy')->middleware('permission:sessions.delete');
+
+
+    // --- Phase 3: Academics ---
+    Route::middleware('permission:academics.view')->group(function () {
+        Route::get('/academics', [AcademicsController::class, 'index'])->name('academics.index');
+        Route::get('/academics/groups', [AcademicsController::class, 'groups'])->name('academics.groups');
+        Route::get('/academics/syllabus', [AcademicsController::class, 'syllabus'])->name('academics.syllabus');
+        Route::get('/academics/objectives', [AcademicsController::class, 'objectives'])->name('academics.objectives');
+        Route::get('/academics/lesson-plans', [AcademicsController::class, 'lessonPlans'])->name('academics.lesson-plans');
+        Route::get('/academics/diaries', [AcademicsController::class, 'diaries'])->name('academics.diaries');
+        Route::get('/academics/calendar', [AcademicsController::class, 'calendar'])->name('academics.calendar');
+        Route::get('/academics/progress', [AcademicsController::class, 'progress'])->name('academics.progress');
+    });
+    Route::middleware('permission:academics.create')->group(function () {
+        Route::get('/academics/groups/create', [AcademicsController::class, 'groupForm'])->name('academics.groups.create');
+        Route::post('/academics/groups', [AcademicsController::class, 'groupStore'])->name('academics.groups.store');
+        Route::get('/academics/chapters/create', [AcademicsController::class, 'chapterForm'])->name('academics.chapters.create');
+        Route::post('/academics/chapters', [AcademicsController::class, 'chapterStore'])->name('academics.chapters.store');
+        Route::post('/academics/objectives', [AcademicsController::class, 'objectiveStore'])->name('academics.objectives.store');
+        Route::get('/academics/lesson-plans/create', [AcademicsController::class, 'lessonPlanForm'])->name('academics.lesson-plans.create');
+        Route::post('/academics/lesson-plans', [AcademicsController::class, 'lessonPlanStore'])->name('academics.lesson-plans.store');
+        Route::get('/academics/diaries/create', [AcademicsController::class, 'diaryForm'])->name('academics.diaries.create');
+        Route::post('/academics/diaries', [AcademicsController::class, 'diaryStore'])->name('academics.diaries.store');
+        Route::post('/academics/holidays', [AcademicsController::class, 'holidayStore'])->name('academics.holidays.store');
+        Route::post('/academics/progress', [AcademicsController::class, 'progressStore'])->name('academics.progress.store');
+    });
+    Route::middleware('permission:academics.edit')->group(function () {
+        Route::get('/academics/groups/{group}/edit', [AcademicsController::class, 'groupForm'])->name('academics.groups.edit');
+        Route::put('/academics/groups/{group}', [AcademicsController::class, 'groupUpdate'])->name('academics.groups.update');
+        Route::get('/academics/chapters/{chapter}/edit', [AcademicsController::class, 'chapterForm'])->name('academics.chapters.edit');
+        Route::put('/academics/chapters/{chapter}', [AcademicsController::class, 'chapterUpdate'])->name('academics.chapters.update');
+        Route::get('/academics/lesson-plans/{plan}/edit', [AcademicsController::class, 'lessonPlanForm'])->name('academics.lesson-plans.edit');
+        Route::put('/academics/lesson-plans/{plan}', [AcademicsController::class, 'lessonPlanUpdate'])->name('academics.lesson-plans.update');
+        Route::get('/academics/diaries/{diary}/edit', [AcademicsController::class, 'diaryForm'])->name('academics.diaries.edit');
+        Route::put('/academics/diaries/{diary}', [AcademicsController::class, 'diaryUpdate'])->name('academics.diaries.update');
+    });
+    Route::middleware('permission:academics.approve')->group(function () {
+        Route::post('/academics/lesson-plans/{plan}/status', [AcademicsController::class, 'lessonPlanStatus'])->name('academics.lesson-plans.status');
+    });
+    Route::middleware('permission:academics.delete')->group(function () {
+        Route::delete('/academics/groups/{group}', [AcademicsController::class, 'groupDestroy'])->name('academics.groups.destroy');
+        Route::delete('/academics/chapters/{chapter}', [AcademicsController::class, 'chapterDestroy'])->name('academics.chapters.destroy');
+        Route::delete('/academics/objectives/{objective}', [AcademicsController::class, 'objectiveDestroy'])->name('academics.objectives.destroy');
+        Route::delete('/academics/lesson-plans/{plan}', [AcademicsController::class, 'lessonPlanDestroy'])->name('academics.lesson-plans.destroy');
+        Route::delete('/academics/diaries/{diary}', [AcademicsController::class, 'diaryDestroy'])->name('academics.diaries.destroy');
+        Route::delete('/academics/holidays/{holiday}', [AcademicsController::class, 'holidayDestroy'])->name('academics.holidays.destroy');
+    });
+
+    // --- Phase 3: Timetable ---
+    Route::middleware('permission:timetable.view')->group(function () {
+        Route::get('/timetable', [TimetableController::class, 'index'])->name('timetable.index');
+        Route::get('/timetable/my', [TimetableController::class, 'myTimetable'])->name('timetable.my');
+        Route::get('/timetable/printable', [TimetableController::class, 'printable'])->name('timetable.printable');
+        Route::get('/timetable/periods', [TimetableController::class, 'periods'])->name('timetable.periods');
+        Route::get('/timetable/classrooms', [TimetableController::class, 'classrooms'])->name('timetable.classrooms');
+        Route::get('/timetable/substitutes', [TimetableController::class, 'substitutes'])->name('timetable.substitutes');
+    });
+    Route::middleware('permission:timetable.create')->group(function () {
+        Route::get('/timetable/entries/create', [TimetableController::class, 'entryForm'])->name('timetable.entries.create');
+        Route::post('/timetable/entries', [TimetableController::class, 'entryStore'])->name('timetable.entries.store');
+        Route::post('/timetable/periods', [TimetableController::class, 'periodStore'])->name('timetable.periods.store');
+        Route::post('/timetable/classrooms', [TimetableController::class, 'classroomStore'])->name('timetable.classrooms.store');
+        Route::post('/timetable/substitutes', [TimetableController::class, 'substituteStore'])->name('timetable.substitutes.store');
+    });
+    Route::middleware('permission:timetable.edit')->group(function () {
+        Route::get('/timetable/entries/{entry}/edit', [TimetableController::class, 'entryForm'])->name('timetable.entries.edit');
+        Route::put('/timetable/entries/{entry}', [TimetableController::class, 'entryUpdate'])->name('timetable.entries.update');
+        Route::post('/timetable/substitutes/{substitute}/status', [TimetableController::class, 'substituteStatus'])->name('timetable.substitutes.status');
+    });
+    Route::middleware('permission:timetable.manage')->group(function () {
+        Route::post('/timetable/publish', [TimetableController::class, 'publish'])->name('timetable.publish');
+    });
+    Route::middleware('permission:timetable.delete')->group(function () {
+        Route::delete('/timetable/entries/{entry}', [TimetableController::class, 'entryDestroy'])->name('timetable.entries.destroy');
+        Route::delete('/timetable/periods/{period}', [TimetableController::class, 'periodDestroy'])->name('timetable.periods.destroy');
+        Route::delete('/timetable/classrooms/{room}', [TimetableController::class, 'classroomDestroy'])->name('timetable.classrooms.destroy');
+    });
+
+    // --- Phase 3: Attendance ---
+    Route::middleware('permission:attendance.view')->group(function () {
+        Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::get('/attendance/analytics', [AttendanceController::class, 'analytics'])->name('attendance.analytics');
+        Route::get('/attendance/student/{student}', [AttendanceController::class, 'student'])->name('attendance.student');
+        Route::get('/attendance/export', [AttendanceController::class, 'export'])->name('attendance.export');
+        Route::get('/attendance/qr', [AttendanceController::class, 'qrForm'])->name('attendance.qr');
+        Route::get('/attendance/corrections', [AttendanceController::class, 'corrections'])->name('attendance.corrections');
+        Route::get('/attendance/locks', [AttendanceController::class, 'locks'])->name('attendance.locks');
+        Route::get('/attendance/biometric', [AttendanceController::class, 'biometric'])->name('attendance.biometric');
+    });
+    Route::middleware('permission:attendance.create')->group(function () {
+        Route::post('/attendance', [AttendanceController::class, 'store'])->name('attendance.store');
+        Route::post('/attendance/qr', [AttendanceController::class, 'qrStore'])->name('attendance.qr.store');
+        Route::post('/attendance/corrections', [AttendanceController::class, 'correctionStore'])->name('attendance.corrections.store');
+        Route::post('/attendance/biometric/consents', [AttendanceController::class, 'consentStore'])->name('attendance.biometric.consents.store');
+    });
+    Route::middleware('permission:attendance.approve')->group(function () {
+        Route::post('/attendance/corrections/{correction}/review', [AttendanceController::class, 'correctionReview'])->name('attendance.corrections.review');
+    });
+    Route::middleware('permission:attendance.manage')->group(function () {
+        Route::post('/attendance/locks', [AttendanceController::class, 'lockStore'])->name('attendance.locks.store');
+        Route::delete('/attendance/locks/{lock}', [AttendanceController::class, 'lockDestroy'])->name('attendance.locks.destroy');
+        Route::post('/attendance/biometric/settings', [AttendanceController::class, 'biometricSettings'])->name('attendance.biometric.settings');
+    });
+
+    // --- Phase 3: Homework ---
+    Route::middleware('permission:homework.view')->group(function () {
+        Route::get('/homework', [HomeworkController::class, 'index'])->name('homework.index');
+        Route::get('/homework/{homework}', [HomeworkController::class, 'show'])->name('homework.show');
+        Route::get('/homework/{homework}/attachment', [HomeworkController::class, 'downloadAttachment'])->name('homework.attachment.download');
+        Route::get('/homework/submissions/{submission}/attachment', [HomeworkController::class, 'downloadSubmission'])->name('homework.submission.download');
+    });
+    Route::middleware('permission:homework.create')->group(function () {
+        Route::get('/homework-create', [HomeworkController::class, 'create'])->name('homework.create');
+        Route::post('/homework', [HomeworkController::class, 'store'])->name('homework.store');
+    });
+    Route::middleware('permission:homework.edit')->group(function () {
+        Route::get('/homework/{homework}/edit', [HomeworkController::class, 'edit'])->name('homework.edit');
+        Route::put('/homework/{homework}', [HomeworkController::class, 'update'])->name('homework.update');
+        Route::post('/homework/submissions/{submission}/grade', [HomeworkController::class, 'grade'])->name('homework.grade');
+    });
+    Route::delete('/homework/{homework}', [HomeworkController::class, 'destroy'])->name('homework.destroy')->middleware('permission:homework.delete');
+    Route::post('/homework/{homework}/submit', [HomeworkController::class, 'submit'])->name('homework.submit')->middleware('permission:homework.create');
+
+    // --- Phase 3: Discipline ---
+    Route::middleware('permission:discipline.view')->group(function () {
+        Route::get('/discipline', [DisciplineController::class, 'index'])->name('discipline.index');
+        Route::get('/discipline/{record}', [DisciplineController::class, 'show'])->name('discipline.show');
+    });
+    Route::middleware('permission:discipline.create')->group(function () {
+        Route::get('/discipline-create', [DisciplineController::class, 'create'])->name('discipline.create');
+        Route::post('/discipline', [DisciplineController::class, 'store'])->name('discipline.store');
+    });
+    Route::middleware('permission:discipline.edit')->group(function () {
+        Route::put('/discipline/{record}', [DisciplineController::class, 'update'])->name('discipline.update');
+        Route::post('/discipline/{record}/status', [DisciplineController::class, 'setStatus'])->name('discipline.status');
+        Route::post('/discipline/{record}/notify-parent', [DisciplineController::class, 'notifyParent'])->name('discipline.notify');
+        Route::post('/discipline/{record}/follow-ups', [DisciplineController::class, 'followUpStore'])->name('discipline.follow-ups.store');
+        Route::post('/discipline/follow-ups/{followUp}/done', [DisciplineController::class, 'followUpDone'])->name('discipline.follow-ups.done');
+        Route::post('/discipline/{record}/counselling', [DisciplineController::class, 'counsellingStore'])->name('discipline.counselling.store');
+    });
+
+    // --- Phase 3: Session rollover ---
+    Route::middleware('permission:sessions.manage')->group(function () {
+        Route::get('/rollover', [RolloverController::class, 'index'])->name('rollover.index');
+        Route::get('/rollover/create', [RolloverController::class, 'create'])->name('rollover.create');
+        Route::post('/rollover', [RolloverController::class, 'store'])->name('rollover.store');
+        Route::get('/rollover/{run}', [RolloverController::class, 'show'])->name('rollover.show');
+    });
 
     Route::get('/placeholder/{module}', [PlaceholderController::class, 'show'])->name('placeholder.show');
 });

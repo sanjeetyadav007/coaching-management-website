@@ -43,6 +43,7 @@ class Student extends Model
         'medical_info',
         'emergency_contact_name',
         'emergency_contact_phone',
+        'user_id',
         'class_id',
         'section_id',
         'status',
@@ -55,6 +56,11 @@ class Student extends Model
             'date_of_birth' => 'date',
             'admission_date' => 'date',
         ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function school(): BelongsTo
@@ -111,6 +117,9 @@ class Student extends Model
      */
     public function scopeVisibleTo($query, User $user)
     {
+        if ($user->hasRoleName('Student')) {
+            return $query->where('user_id', $user->id);
+        }
         if ($user->hasRoleName('Parent/Guardian')) {
             return $query->whereIn('id', $user->linkedStudentIds() ?: ['__none__']);
         }
@@ -133,5 +142,20 @@ class Student extends Model
     public function attendanceRecords(): MorphMany
     {
         return $this->morphMany(AttendanceRecord::class, 'attendable');
+    }
+
+    public function academicHistory(): HasMany
+    {
+        return $this->hasMany(StudentAcademicHistory::class);
+    }
+
+    public function homeworkSubmissions(): HasMany
+    {
+        return $this->hasMany(HomeworkSubmission::class);
+    }
+
+    public function behaviourRecords(): HasMany
+    {
+        return $this->hasMany(BehaviourRecord::class);
     }
 }

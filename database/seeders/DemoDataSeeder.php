@@ -6,7 +6,14 @@ use App\Models\AcademicSession;
 use App\Models\AppNotification;
 use App\Models\ParentGuardian;
 use App\Models\Role;
+use App\Models\Classroom;
+use App\Models\Holiday;
+use App\Models\Homework;
+use App\Models\Period;
+use App\Models\SubjectGroup;
+use App\Models\SyllabusChapter;
 use App\Models\TeacherAssignment;
+use App\Models\TimetableEntry;
 use App\Models\AttendanceRecord;
 use App\Models\Campus;
 use App\Models\Department;
@@ -63,6 +70,7 @@ class DemoDataSeeder extends Seeder
                     'school_id' => $school->id,
                     'campus_id' => $campus?->id,
                     'academic_session_id' => $session->id,
+                    'student_id' => sprintf('STU-2026-%04d', $i + 1),
                     'first_name' => $first,
                     'last_name' => $last,
                     'gender' => $gender,
@@ -201,7 +209,20 @@ class DemoDataSeeder extends Seeder
 
         // Demo parent account: linked ONLY to Aarav (parent-scope demo).
         $aarav = $students[0];
-        $demoPassword = env('SEED_DEMO_PASSWORD') ?: \Illuminate\Support\Str::random(12);
+        // SECURITY: demo login passwords come from SEED_DEMO_PASSWORD; they are
+        // never printed. Outside testing the seeder refuses to run without it;
+        // in tests a per-run random value is used (never printed, never committed).
+        $demoPassword = env('SEED_DEMO_PASSWORD');
+        if (empty($demoPassword)) {
+            if (app()->environment('testing')) {
+                $demoPassword = \Illuminate\Support\Str::random(16);
+            } else {
+                throw new \RuntimeException(
+                    'SEED_DEMO_PASSWORD is not set. Refusing to seed demo login accounts without an explicit password. '.
+                    'Set SEED_DEMO_PASSWORD in the environment and re-run the seeder.'
+                );
+            }
+        }
         $parentUser = User::firstOrCreate(
             ['email' => 'parent@schoolos.local'],
             [
@@ -262,6 +283,58 @@ class DemoDataSeeder extends Seeder
                 ['academic_session_id' => $session->id]
             );
         }
+
+        // ---- Phase 3 demo data ----
+        // Demo student account: linked to Aarav (student self-view demo).
+        $studentUser = User::firstOrCreate(
+            ['email' => 'student@schoolos.local'],
+            [
+                'name' => 'Aarav Sharma',
+                'password' => $demoPassword,
+                'organization_id' => $school->organization_id,
+                'school_id' => $school->id,
+                'campus_id' => $campus?->id,
+                'status' => 'active',
+                'email_verified_at' => now(),
+            ]
+        );
+        $studentRole = Role::where('slug', 'student')->first();
+        if ($studentRole) {
+            $studentUser->assignRole($studentRole);
+        }
+        $aarav->update(['user_id' => $studentUser->id]);
+
+        $group = SubjectGroup::firstOrCreate(['school_id' => $school->id, 'name' => 'Languages']);
+        $english = \App\Models\Subject::where('school_id', $school->id)->where('code', 'ENG')->first();
+        if ($english) {
+            $english->update(['subject_group_id' => $group->id]);
+            SyllabusChapter::firstOrCreate(
+                ['school_id' => $school->id, 'subject_id' => $english->id, 'title' => 'Alphabet and Sounds'],
+                ['class_id' => $classByName['Class 1']->id, 'sort_order' => 1, 'status' => 'in_progress']
+            );
+        }
+        $p1 = Period::firstOrCreate(['school_id' => $school->id, 'academic_session_id' => $session->id, 'name' => 'Period 1'],
+            ['start_time' => '08:00', 'end_time' => '08:45', 'type' => 'lecture', 'sort_order' => 1]);
+        Period::firstOrCreate(['school_id' => $school->id, 'academic_session_id' => $session->id, 'name' => 'Break'],
+            ['start_time' => '08:45', 'end_time' => '09:00', 'type' => 'break', 'sort_order' => 2]);
+        $room = Classroom::firstOrCreate(['school_id' => $school->id, 'name' => 'Room A-101'],
+            ['room_no' => 'A-101', 'building' => 'Block A', 'capacity' => 40, 'status' => 'active']);
+        $sectionA = $sectionId('Class 1', 'A');
+        if ($sectionA && $priya && $english) {
+            TimetableEntry::firstOrCreate(
+                ['academic_session_id' => $session->id, 'section_id' => $sectionA, 'day_of_week' => 1, 'period_id' => $p1->id],
+                ['school_id' => $school->id, 'class_id' => $classByName['Class 1']->id, 'subject_id' => $english->id,
+                 'teacher_id' => $priya->id, 'classroom_id' => $room->id, 'status' => 'published']
+            );
+            Homework::firstOrCreate(
+                ['school_id' => $school->id, 'title' => 'Write the alphabet A–Z'],
+                ['academic_session_id' => $session->id, 'subject_id' => $english->id, 'class_id' => $classByName['Class 1']->id,
+                 'section_id' => $sectionA, 'teacher_id' => $priya->id, 'description' => 'Write capital and small letters A to Z in your notebook.',
+                 'assigned_date' => now()->toDateString(), 'due_date' => now()->addDays(7)->toDateString(), 'max_marks' => 10, 'status' => 'active']
+            );
+        }
+        Holiday::firstOrCreate(['school_id' => $school->id, 'title' => 'Winter Break'],
+            ['academic_session_id' => $session->id, 'date_from' => '2026-12-24', 'date_to' => '2027-01-02', 'type' => 'vacation']);
 
         // 2 notifications for the admin.
         if ($admin) {

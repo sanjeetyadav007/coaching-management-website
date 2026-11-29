@@ -153,6 +153,16 @@ class StudentController extends Controller
         return redirect()->route('students.index')->with('success', 'Student record removed (soft-deleted).');
     }
 
+    /** Authorised download of a student document (private disk, scoped by policy). */
+    public function downloadDocument(Student $student, Document $document)
+    {
+        $this->authorize('view', $student);
+        abort_if($document->documentable_id !== $student->id || $document->documentable_type !== Student::class, 404);
+        abort_unless(Storage::disk('local')->exists($document->file_path), 404);
+
+        return Storage::disk('local')->download($document->file_path, $document->title);
+    }
+
     public function transfer(Request $request, Student $student)
     {
         $this->authorize('update', $student);
@@ -255,7 +265,7 @@ class StudentController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ]);
-        $path = $request->file('file')->store('students/documents', 'public');
+        $path = $request->file('file')->store('students/documents', 'local');
         $student->documents()->create([
             'type' => $validated['type'],
             'title' => $validated['title'],
@@ -272,7 +282,7 @@ class StudentController extends Controller
     {
         $this->authorize('update', $student);
         abort_if($document->documentable_id !== $student->id || $document->documentable_type !== Student::class, 404);
-        Storage::disk('public')->delete($document->file_path);
+        Storage::disk('local')->delete($document->file_path);
         $document->delete();
 
         return back()->with('success', 'Document removed.');

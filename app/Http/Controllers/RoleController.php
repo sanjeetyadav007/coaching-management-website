@@ -37,6 +37,7 @@ class RoleController extends Controller
             'permissions.*' => ['exists:permissions,id'],
         ]);
 
+        abort_if(($validated['level'] ?? 10) > $this->actorMaxRoleLevel(), 403, 'Role level cannot exceed your own.');
         $role = Role::create([
             'name' => $validated['name'],
             'slug' => Str::slug($validated['name']),
@@ -45,7 +46,7 @@ class RoleController extends Controller
             'is_system' => false,
             'level' => $validated['level'] ?? 10,
         ]);
-        $role->syncPermissions(Permission::whereIn('id', $validated['permissions'] ?? [])->get());
+        $role->syncPermissions($this->grantablePermissions($validated['permissions'] ?? []));
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         return redirect()->route('roles.index')->with('success', 'Role created.');
@@ -62,6 +63,7 @@ class RoleController extends Controller
 
     public function update(Request $request, Role $role)
     {
+        abort_if($role->is_system && ! $request->user()->hasRoleName('Super Admin'), 403, 'System roles can only be edited by a Super Admin.');
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('roles', 'name')->ignore($role->id)],
             'description' => ['nullable', 'string', 'max:1000'],
@@ -70,6 +72,7 @@ class RoleController extends Controller
             'permissions.*' => ['exists:permissions,id'],
         ]);
 
+        abort_if(($validated['level'] ?? $role->level) > $this->actorMaxRoleLevel(), 403, 'Role level cannot exceed your own.');
         $role->update([
             'name' => $validated['name'],
             'slug' => Str::slug($validated['name']),
@@ -93,5 +96,21 @@ class RoleController extends Controller
         $role->delete();
 
         return redirect()->route('roles.index')->with('success', 'Role deleted.');
+    }
+
+    /**
+     * Permissions the actor may grant: only permissions they hold themselves,
+     * unless they are Super Admin. Prevents a lower admin minting a role
+     * with permissions they do not have.
+     */
+    protected function grantablePermissions(array $permissionIds): \Illuminate\Database\Eloquent\Collection
+    {
+        $perms = Permission::whereIn('id', $permissionIds)->get();
+        if (auth()->user()?->hasRoleName('Super Admin')) {
+            return $perms;
+        }
+        $mine = auth()->user()?->getAllPermissions()->pluck('id')->all() ?? [];
+
+        return $perms->whereIn('id', $mine);
     }
 }

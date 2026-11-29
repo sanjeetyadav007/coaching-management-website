@@ -64,13 +64,16 @@ class UserController extends Controller
             'status' => $validated['status'],
             'email_verified_at' => now(),
         ]);
-        $user->syncRoles(Role::whereIn('id', $validated['roles'] ?? [])->get());
+        $user->syncRoles($this->assignableRoles($validated['roles'] ?? []));
 
         return redirect()->route('users.index')->with('success', 'User created.');
     }
 
     public function edit(User $user)
     {
+        $this->ensureSchoolScope($user);
+        $this->ensureManageable($user);
+
         return view('users.form', [
             'user' => $user,
             'roles' => Role::orderBy('level', 'desc')->get(),
@@ -80,6 +83,8 @@ class UserController extends Controller
 
     public function update(Request $request, User $user)
     {
+        $this->ensureSchoolScope($user);
+        $this->ensureManageable($user);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
@@ -97,13 +102,15 @@ class UserController extends Controller
             'status' => $validated['status'],
             'password' => ! empty($validated['password']) ? Hash::make($validated['password']) : $user->password,
         ]);
-        $user->syncRoles(Role::whereIn('id', $validated['roles'] ?? [])->get());
+        $user->syncRoles($this->assignableRoles($validated['roles'] ?? []));
 
         return redirect()->route('users.index')->with('success', 'User updated.');
     }
 
     public function toggleStatus(Request $request, User $user)
     {
+        $this->ensureSchoolScope($user);
+        $this->ensureManageable($user);
         if ($user->id === $request->user()->id) {
             return back()->withErrors(['status' => 'You cannot deactivate your own account.']);
         }
@@ -114,11 +121,33 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user)
     {
+        $this->ensureSchoolScope($user);
+        $this->ensureManageable($user);
         if ($user->id === $request->user()->id) {
             return back()->withErrors(['user' => 'You cannot delete your own account.']);
         }
         $user->delete();
 
         return redirect()->route('users.index')->with('success', 'User deactivated (soft-deleted).');
+    }
+
+    /**
+     * A user may only manage accounts whose highest role level does not
+     * exceed their own — a School Admin cannot edit a Super Admin, and
+     * nobody can grant a role above their own level (privilege escalation).
+     */
+    protected function ensureManageable(User $target): void
+    {
+        $actorLevel = $this->actorMaxRoleLevel();
+        $targetLevel = (int) ($target->roles()->max('level') ?? 0);
+        abort_if($targetLevel > $actorLevel, 403, 'You cannot manage a user with a higher role than yours.');
+    }
+
+    /** Roles the actor may assign: only roles at or below their own level. */
+    protected function assignableRoles(array $roleIds): \Illuminate\Database\Eloquent\Collection
+    {
+        $max = $this->actorMaxRoleLevel();
+
+        return Role::whereIn('id', $roleIds)->where('level', '<=', $max)->get();
     }
 }

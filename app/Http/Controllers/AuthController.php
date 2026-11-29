@@ -70,6 +70,11 @@ class AuthController extends Controller
 
         $this->completeLogin($request, $user);
 
+        if ($user->must_change_password) {
+            return redirect()->route('security.password')
+                ->with('warning', 'This is a seeded account. Change your password before continuing.');
+        }
+
         return redirect()->intended(route('dashboard'));
     }
 
@@ -100,6 +105,11 @@ class AuthController extends Controller
         Auth::login($user, $remember);
         $request->session()->regenerate();
         $this->completeLogin($request, $user);
+
+        if ($user->must_change_password) {
+            return redirect()->route('security.password')
+                ->with('warning', 'This is a seeded account. Change your password before continuing.');
+        }
 
         return redirect()->intended(route('dashboard'));
     }
@@ -171,6 +181,7 @@ class AuthController extends Controller
             function (User $user, string $password) {
                 $user->forceFill([
                     'password' => Hash::make($password),
+                    'must_change_password' => false,
                     'remember_token' => Str::random(60),
                 ])->save();
             }
@@ -193,7 +204,7 @@ class AuthController extends Controller
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'confirmed', PasswordRule::min(8)->mixedCase()->numbers()],
         ]);
-        $request->user()->forceFill(['password' => Hash::make($request->input('password'))])->save();
+        $request->user()->forceFill(['password' => Hash::make($request->input('password')), 'must_change_password' => false])->save();
 
         return redirect()->route('security.password')->with('success', 'Password changed successfully.');
     }
