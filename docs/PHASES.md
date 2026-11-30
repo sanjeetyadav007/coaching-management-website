@@ -6,7 +6,7 @@
 | 2 | Authentication, users, roles & core school management | ✅ Complete — 2026-11-30, commit `2eb432b0b3b7e22a052a756850bc70a0649667d8` |
 | 3 | Academics, timetable & attendance engine | ✅ Complete — 2026-11-30, commit `4072d18b758e69719d4d98d10c6944f305a2a833` |
 | 4 | Complete fees management & finance ERP | ✅ Complete — 2026-11-30, commit `d9b83352f6a81c0a5a8214a9b761a7365417e5cc` |
-| 5 | Examinations, HR, payroll & school operations | Planned |
+| 5 | Examinations, HR, payroll & school operations | ✅ Complete — 2026-11-30, commit `PHASE5_SHA` |
 | 6 | Communication, reporting, analytics & automation | Planned |
 | 7 | Security, integrations, QA & production launch | Planned |
 
@@ -108,3 +108,75 @@
 - Tests: 86 passed (451 assertions) — 66 baseline + 20 Phase 4.
   Local testing on SQLite only; TiDB remains UNVERIFIED from this VM.
 - Commit SHA: `d9b83352f6a81c0a5a8214a9b761a7365417e5cc`.
+
+## Phase 5 — what landed (2026-11-30)
+
+- Examinations: exam categories (unit/monthly/half-yearly/annual/practical,
+  seeded), exams per class/section/session, subjects with max + passing
+  marks, exam dates/times, exam-room allocation with double-booking guard,
+  invigilator allocation, marks entry (range-checked), marks verification.
+- Result engine: subject totals, aggregate, percentage, grade + GPA from the
+  school's configurable grade scale (DB bands, config fallback — boundaries
+  never hardcoded in controllers), competition ranks (ties share a rank),
+  pass/fail (subject passing marks + overall pass %), attendance summary.
+  Publish computes everything, notifies parents, and locks marks: a
+  published result changes ONLY through the correction workflow (request →
+  approve/reject, marks updated, result + ranks recomputed, AuditLog entry).
+- Report cards: on-screen + Dompdf PDF with school branding, student
+  details, class/section, subject-wise max/obtained/grade, total, percentage,
+  result, attendance, teacher + principal remarks, signature areas.
+- HR: designations, recruitment (job postings, applications, interview
+  tracking with rating/feedback), employee contracts + documents, staff
+  attendance, leave types/balances/requests (approval deducts the balance;
+  insufficient balance is rejected), appraisals, resignation/exit with
+  clearance (completion deactivates the employee).
+- Payroll: salary structures with fixed / % -of-basic allowance and
+  deduction components, monthly runs (process → approve → paid; processor
+  cannot approve their own run), traceable payslips (every component and
+  statutory line shown with inputs), PDF payslips, monthly reports, salary
+  history. Statutory rates (PF, ESI + threshold, professional tax, standard
+  deduction, TDS slabs) live in settings, editable by an admin — never
+  hardcoded. All money in integer paise.
+- Transport: vehicles (registration, capacity, insurance/fitness expiry),
+  drivers + licences, routes + stops, student allocation with vehicle
+  capacity enforced (raises a Phase 4 transport-fee demand when the route
+  has a fee), maintenance / fuel / insurance records, transport attendance,
+  GPS tracking page labelled "Not connected" (provider settings only, no
+  fake live tracking).
+- Library: catalogue (ISBN, author, publisher, categories), inventory,
+  members, issue/return/renewal (max 2 renewals), reservations, overdue
+  tracking; overdue fines post into the student's Phase 4 fee ledger as a
+  Library Fine demand + ledger entry (no second ledger).
+- Hostel: hostels, rooms, beds (auto-created from room capacity), allocation
+  with bed-vacancy AND room-capacity enforcement (never over-allocates —
+  tested), hostel attendance, warden assignment, visitor records,
+  maintenance requests.
+- Inventory & procurement: categories, items + stock + reorder levels,
+  vendors, purchase requests (approve/reject), purchase orders (receive
+  goods → stock increases), stock adjustments (cannot go below zero),
+  issue/return, asset register + allocation + maintenance, low-stock alerts.
+- Certificates: bonafide, transfer, leaving, character, study, fee,
+  admission, custom — configurable templates with placeholders, unique
+  certificate numbers (never reused, locked counter), verification codes,
+  public verification lookup (no login), PDF generation, revocation (fails
+  verification afterwards).
+- Phase 4 gap closed: `FeePaymentService::applyAdvance` now has a route
+  (`POST /fees/payments/{payment}/apply-advance`) + button on the payment
+  page; tested end to end.
+- RBAC: new `hr`, `payroll`, `certificates` modules (27 permissions each, 261
+  total); HR Manager holds all hr.* + payroll.*; Librarian all library.*;
+  Transport Manager all transport.*; Hostel Warden all hostel.*; Principal /
+  Vice Principal view/manage/approve on the new modules; policies on
+  ExamResult, Certificate, PayrollItem and Exam (publish/correct).
+- Bugs found + fixed in testing: (1) Blade directives immediately preceded
+  by a word character are left uncompiled — 16 `@endif@endcan` /
+  `@endforeach@endcan` spots fixed with a space separator. (2) Blade
+  `@foreach` cannot parse nested parentheses — 3 views fixed by sorting in
+  the controller. (3) `ResultService::enterMarks` used a possibly stale
+  cached `exam` relation, which could bypass the publish guard — now
+  refreshes the subject first. (4) `ResultService::requestCorrection`
+  queried `exam_marks.subject_id`, a column that does not exist — now
+  resolves the ExamSubject first.
+- Tests: 112 passed (580 assertions) — 86 baseline + 26 Phase 5.
+  Local testing on SQLite only; TiDB remains UNVERIFIED from this VM.
+- Commit SHA: `PHASE5_SHA`.

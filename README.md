@@ -93,10 +93,10 @@ is complete underneath it).
   custom role creator with per-module permission matrix.
 
 Phase 3 (Academics, Timetable, Attendance, Homework, Discipline, Session
-Rollover) is built. Phase 4 (Fees & Finance ERP) is built. Modules not yet
-built (Exams, HR/Payroll, Library, Transport, Hostel, Inventory, Reports)
-link to honest "Coming in Phase N" pages — there are no dead links and no
-fake module UIs.
+Rollover) is built. Phase 4 (Fees & Finance ERP) is built. Phase 5
+(Examinations, HR, Payroll, Transport, Library, Hostel, Inventory,
+Certificates) is built. Modules not yet built (Reports) link to honest
+"Coming in Phase N" pages — there are no dead links and no fake module UIs.
 
 ## Phase 3 — Academics, timetable & attendance engine
 
@@ -181,6 +181,46 @@ with authorised downloads. See `docs/PHASES.md` and
   refund handling, reconciliation view. **Integration-ready and labelled
   "Not connected" until credentials exist** — keys come from the environment
   only, never stored in the repo; no card details are ever stored.
+
+## Phase 5 — Examinations, HR, payroll & school operations
+
+- Examinations: categories (unit/monthly/half-yearly/annual/practical),
+  exams per class/section/session, subjects with max + passing marks, exam
+  dates/times, room allocation (double-booking guard), invigilator
+  allocation, marks entry, marks verification, result publishing.
+- Result engine: totals, aggregate, percentage, grade + GPA from the
+  school's configurable grade scale, competition ranks (ties share a rank),
+  pass/fail, attendance summaries. Published results change only through
+  the correction workflow (request → approve/reject, with audit trail).
+- Report cards: on-screen + printable PDF with school branding, student
+  details, subject-wise marks, total, percentage, result, attendance,
+  teacher + principal remarks, signature areas.
+- HR: designations, recruitment (postings, applications, interviews),
+  contracts, staff attendance, leave management (balances, approval
+  deducts the balance), appraisals, resignation/exit with clearance.
+- Payroll: salary structures (fixed / % -of-basic components), monthly
+  runs (process → approve → paid; processor cannot approve their own run),
+  traceable payslips with full breakdowns, PDF payslips, monthly reports,
+  salary history. Statutory rates (PF, ESI, professional tax, TDS slabs)
+  are editable settings, never hardcoded. All money is integer paise.
+- Transport: vehicles, drivers + licences, routes + stops, capacity-checked
+  student allocation (raises a transport-fee demand when the route has a
+  fee), maintenance/fuel/insurance records, transport attendance, GPS
+  tracking page labelled "Not connected" (no fake live tracking).
+- Library: catalogue (ISBN, author, publisher), inventory, members,
+  issue/return/renewal, reservations, overdue tracking; overdue fines post
+  into the student's fee ledger as a Library Fine demand.
+- Hostel: hostels, rooms, beds, capacity-enforced allocation (never
+  over-allocates), attendance, warden assignment, visitors, maintenance.
+- Inventory & procurement: categories, items + stock + reorder levels,
+  vendors, purchase requests/orders (goods receipt raises stock), stock
+  adjustments, issue/return, asset register + allocation + maintenance,
+  low-stock alerts.
+- Certificates: bonafide, transfer, leaving, character, study, fee,
+  admission, custom — configurable templates, unique numbers (never
+  reused), public verification lookup, PDF generation, revocation.
+- `FeePaymentService::applyAdvance` now has a route + button (Phase 4 gap
+  closed).
 
 ## Quick start (local development)
 

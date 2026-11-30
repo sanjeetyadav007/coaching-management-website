@@ -456,6 +456,18 @@ class FeeController extends Controller
         return back()->with('success', 'Payment verified and posted to accounting.');
     }
 
+    /** Apply an unallocated advance payment to outstanding demands (oldest first). */
+    public function paymentApplyAdvance(FeePayment $payment)
+    {
+        $this->ensureSchoolScope($payment);
+        $this->authorize('update', $payment);
+        $applied = FeePaymentService::applyAdvance($payment, auth()->user());
+
+        return back()->with('success', $applied > 0
+            ? 'Advance applied: '.\App\Support\Money::format($applied).' allocated to outstanding demands.'
+            : 'No unallocated advance (or no outstanding demands) for this payment.');
+    }
+
     public function paymentCancel(Request $request, FeePayment $payment)
     {
         $this->ensureSchoolScope($payment);

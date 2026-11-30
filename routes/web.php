@@ -1,9 +1,17 @@
 <?php
 
 use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\ExamController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FeeController;
+use App\Http\Controllers\HostelController;
+use App\Http\Controllers\HrController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\LibraryController;
+use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\RazorpayController;
+use App\Http\Controllers\TransportController;
 use App\Http\Controllers\AcademicsController;
 use App\Http\Controllers\AdmissionController;
 use App\Http\Controllers\AttendanceController;
@@ -42,6 +50,10 @@ Route::post('/razorpay/webhook', [RazorpayController::class, 'webhook'])
         \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class,
         \App\Http\Middleware\EnsurePasswordChanged::class,
     ]);
+
+// Public certificate verification (no login): anyone with a certificate
+// number or verification code can check authenticity.
+Route::get('/certificates/verify', [\App\Http\Controllers\CertificateController::class, 'verifyForm'])->name('certificates.verify');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -448,6 +460,7 @@ Route::middleware('permission:sessions.view')->group(function () {
         Route::post('/fees/demands/{demand}/cancel', [FeeController::class, 'demandCancel'])->name('fees.demands.cancel');
         Route::post('/fees/payments/{payment}/verify', [FeeController::class, 'paymentVerify'])->name('fees.payments.verify');
         Route::post('/fees/payments/{payment}/cancel', [FeeController::class, 'paymentCancel'])->name('fees.payments.cancel');
+        Route::post('/fees/payments/{payment}/apply-advance', [FeeController::class, 'paymentApplyAdvance'])->name('fees.payments.apply-advance');
         Route::post('/fees/payments/{payment}/refunds', [FeeController::class, 'refundStore'])->name('fees.refunds.store');
         Route::post('/fees/late-fees/apply', [FeeController::class, 'applyLateFees'])->name('fees.late-fees.apply');
         Route::post('/fees/reminders', [FeeController::class, 'sendReminders'])->name('fees.reminders');
@@ -512,6 +525,219 @@ Route::middleware('permission:sessions.view')->group(function () {
     });
     Route::middleware('permission:accounting.edit')->group(function () {
         Route::post('/expenses/{expense}/pay', [ExpenseController::class, 'pay'])->name('expenses.pay');
+    });
+
+    // --- Phase 5: Examinations ---
+    Route::middleware('permission:exams.view')->group(function () {
+        Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');
+        Route::get('/exams/categories', [ExamController::class, 'categories'])->name('exams.categories');
+        Route::get('/exams/grading-scales', [ExamController::class, 'gradingScales'])->name('exams.grading-scales');
+        Route::get('/exams/corrections', [ExamController::class, 'correctionsIndex'])->name('exams.corrections');
+        Route::get('/exams/{exam}', [ExamController::class, 'show'])->name('exams.show');
+        Route::get('/exams/{exam}/results', [ExamController::class, 'results'])->name('exams.results');
+        Route::get('/exams/{exam}/report-card/{student}', [ExamController::class, 'reportCard'])->name('exams.report-card');
+        Route::get('/exams/{exam}/report-card/{student}/pdf', [ExamController::class, 'reportCardPdf'])->name('exams.report-card.pdf');
+        Route::get('/exams/{exam}/subjects/{subject}/marks', [ExamController::class, 'marksForm'])->name('exams.marks.form');
+    });
+    Route::middleware('permission:exams.create')->group(function () {
+        Route::get('/exams-create', [ExamController::class, 'create'])->name('exams.create');
+        Route::post('/exams', [ExamController::class, 'store'])->name('exams.store');
+        Route::post('/exams/categories', [ExamController::class, 'categoryStore'])->name('exams.categories.store');
+        Route::post('/exams/grading-scales', [ExamController::class, 'gradingScaleStore'])->name('exams.grading-scales.store');
+        Route::get('/exams/{exam}/subjects/create', [ExamController::class, 'subjectForm'])->name('exams.subjects.create');
+        Route::post('/exams/{exam}/subjects', [ExamController::class, 'subjectStore'])->name('exams.subjects.store');
+        Route::post('/exams/{exam}/subjects/{subject}/marks', [ExamController::class, 'marksStore'])->name('exams.marks.store');
+        Route::post('/exams/{exam}/corrections', [ExamController::class, 'correctionStore'])->name('exams.corrections.store');
+    });
+    Route::middleware('permission:exams.edit')->group(function () {
+        Route::get('/exams/{exam}/edit', [ExamController::class, 'edit'])->name('exams.edit');
+        Route::put('/exams/{exam}', [ExamController::class, 'update'])->name('exams.update');
+        Route::post('/exams/{exam}/subjects/{subject}/verify-marks', [ExamController::class, 'marksVerify'])->name('exams.marks.verify');
+    });
+    Route::middleware('permission:exams.approve')->group(function () {
+        Route::post('/exams/{exam}/publish', [ExamController::class, 'publish'])->name('exams.publish');
+        Route::post('/exams/{exam}/corrections/{correction}/review', [ExamController::class, 'correctionReview'])->name('exams.corrections.review');
+        Route::post('/exams/grading-scales/{scale}/default', [ExamController::class, 'gradingScaleDefault'])->name('exams.grading-scales.default');
+    });
+    Route::middleware('permission:exams.delete')->group(function () {
+        Route::delete('/exams/{exam}', [ExamController::class, 'destroy'])->name('exams.destroy');
+        Route::delete('/exams/{exam}/subjects/{subject}', [ExamController::class, 'subjectDestroy'])->name('exams.subjects.destroy');
+    });
+
+    // --- Phase 5: HR ---
+    Route::middleware('permission:hr.view')->group(function () {
+        Route::get('/hr', [HrController::class, 'index'])->name('hr.index');
+        Route::get('/hr/designations', [HrController::class, 'designations'])->name('hr.designations');
+        Route::get('/hr/jobs', [HrController::class, 'jobs'])->name('hr.jobs');
+        Route::get('/hr/jobs/{job}', [HrController::class, 'jobShow'])->name('hr.jobs.show');
+        Route::get('/hr/staff-attendance', [HrController::class, 'staffAttendance'])->name('hr.staff-attendance');
+        Route::get('/hr/leaves', [HrController::class, 'leaves'])->name('hr.leaves');
+        Route::get('/hr/leaves/{employee}/balances', [HrController::class, 'leaveBalances'])->name('hr.leave-balances');
+        Route::get('/hr/appraisals', [HrController::class, 'appraisals'])->name('hr.appraisals');
+        Route::get('/hr/exits', [HrController::class, 'exits'])->name('hr.exits');
+        Route::get('/hr/employees/{employee}/contracts', [HrController::class, 'contracts'])->name('hr.contracts');
+    });
+    Route::middleware('permission:hr.create')->group(function () {
+        Route::post('/hr/designations', [HrController::class, 'designationStore'])->name('hr.designations.store');
+        Route::post('/hr/jobs', [HrController::class, 'jobStore'])->name('hr.jobs.store');
+        Route::post('/hr/jobs/{job}/applications', [HrController::class, 'applicationStore'])->name('hr.applications.store');
+        Route::post('/hr/applications/{application}/interviews', [HrController::class, 'interviewStore'])->name('hr.interviews.store');
+        Route::post('/hr/employees/{employee}/contracts', [HrController::class, 'contractStore'])->name('hr.contracts.store');
+        Route::post('/hr/staff-attendance', [HrController::class, 'staffAttendanceStore'])->name('hr.staff-attendance.store');
+        Route::post('/hr/leaves', [HrController::class, 'leaveStore'])->name('hr.leaves.store');
+        Route::post('/hr/leave-types', [HrController::class, 'leaveTypeStore'])->name('hr.leave-types.store');
+        Route::post('/hr/appraisals', [HrController::class, 'appraisalStore'])->name('hr.appraisals.store');
+        Route::post('/hr/exits', [HrController::class, 'exitStore'])->name('hr.exits.store');
+    });
+    Route::middleware('permission:hr.edit')->group(function () {
+        Route::post('/hr/applications/{application}/status', [HrController::class, 'applicationStatus'])->name('hr.applications.status');
+        Route::post('/hr/interviews/{interview}/status', [HrController::class, 'interviewStatus'])->name('hr.interviews.status');
+    });
+    Route::middleware('permission:hr.approve')->group(function () {
+        Route::post('/hr/leaves/{leave}/review', [HrController::class, 'leaveReview'])->name('hr.leaves.review');
+        Route::post('/hr/exits/{exit}/review', [HrController::class, 'exitReview'])->name('hr.exits.review');
+    });
+
+    // --- Phase 5: Payroll ---
+    Route::middleware('permission:payroll.view')->group(function () {
+        Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
+        Route::get('/payroll/runs/{run}', [PayrollController::class, 'show'])->name('payroll.runs.show');
+        Route::get('/payroll/items/{item}', [PayrollController::class, 'payslip'])->name('payroll.payslip');
+        Route::get('/payroll/items/{item}/pdf', [PayrollController::class, 'payslipPdf'])->name('payroll.payslip.pdf');
+        Route::get('/payroll/structures', [PayrollController::class, 'structures'])->name('payroll.structures');
+        Route::get('/payroll/report', [PayrollController::class, 'report'])->name('payroll.report');
+        Route::get('/payroll/employees/{employee}/history', [PayrollController::class, 'history'])->name('payroll.history');
+    });
+    Route::middleware('permission:payroll.create')->group(function () {
+        Route::post('/payroll/runs', [PayrollController::class, 'store'])->name('payroll.runs.store');
+        Route::post('/payroll/runs/{run}/process', [PayrollController::class, 'process'])->name('payroll.runs.process');
+        Route::post('/payroll/structures', [PayrollController::class, 'structureStore'])->name('payroll.structures.store');
+        Route::post('/payroll/structures/{structure}/components', [PayrollController::class, 'componentStore'])->name('payroll.components.store');
+    });
+    Route::middleware('permission:payroll.approve')->group(function () {
+        Route::post('/payroll/runs/{run}/approve', [PayrollController::class, 'approve'])->name('payroll.runs.approve');
+        Route::post('/payroll/runs/{run}/mark-paid', [PayrollController::class, 'markPaid'])->name('payroll.runs.mark-paid');
+    });
+    Route::middleware('permission:payroll.manage')->group(function () {
+        Route::get('/payroll/settings', [PayrollController::class, 'settings'])->name('payroll.settings');
+        Route::put('/payroll/settings', [PayrollController::class, 'settingsUpdate'])->name('payroll.settings.update');
+    });
+    Route::middleware('permission:payroll.delete')->group(function () {
+        Route::delete('/payroll/components/{component}', [PayrollController::class, 'componentDestroy'])->name('payroll.components.destroy');
+    });
+
+    // --- Phase 5: Transport ---
+    Route::middleware('permission:transport.view')->group(function () {
+        Route::get('/transport', [TransportController::class, 'index'])->name('transport.index');
+        Route::get('/transport/routes/{route}', [TransportController::class, 'routeShow'])->name('transport.routes.show');
+        Route::get('/transport/vehicles', [TransportController::class, 'vehicles'])->name('transport.vehicles');
+        Route::get('/transport/vehicles/{vehicle}', [TransportController::class, 'vehicleShow'])->name('transport.vehicles.show');
+        Route::get('/transport/drivers', [TransportController::class, 'drivers'])->name('transport.drivers');
+        Route::get('/transport/attendance', [TransportController::class, 'attendance'])->name('transport.attendance');
+        Route::get('/transport/gps', [TransportController::class, 'gps'])->name('transport.gps');
+    });
+    Route::middleware('permission:transport.create')->group(function () {
+        Route::post('/transport/routes', [TransportController::class, 'routeStore'])->name('transport.routes.store');
+        Route::post('/transport/routes/{route}/stops', [TransportController::class, 'stopStore'])->name('transport.stops.store');
+        Route::post('/transport/allocate', [TransportController::class, 'allocate'])->name('transport.allocate');
+        Route::post('/transport/vehicles', [TransportController::class, 'vehicleStore'])->name('transport.vehicles.store');
+        Route::post('/transport/vehicles/{vehicle}/maintenance', [TransportController::class, 'maintenanceStore'])->name('transport.maintenance.store');
+        Route::post('/transport/vehicles/{vehicle}/fuel', [TransportController::class, 'fuelStore'])->name('transport.fuel.store');
+        Route::post('/transport/vehicles/{vehicle}/insurance', [TransportController::class, 'insuranceStore'])->name('transport.insurance.store');
+        Route::post('/transport/drivers', [TransportController::class, 'driverStore'])->name('transport.drivers.store');
+        Route::post('/transport/attendance', [TransportController::class, 'attendanceStore'])->name('transport.attendance.store');
+    });
+    Route::middleware('permission:transport.edit')->group(function () {
+        Route::post('/transport/allocations/{allocation}/deallocate', [TransportController::class, 'deallocate'])->name('transport.allocations.deallocate');
+        Route::post('/transport/gps', [TransportController::class, 'gpsUpdate'])->name('transport.gps.update');
+    });
+
+    // --- Phase 5: Library ---
+    Route::middleware('permission:library.view')->group(function () {
+        Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
+        Route::get('/library/books/{book}', [LibraryController::class, 'bookShow'])->name('library.books.show');
+        Route::get('/library/members', [LibraryController::class, 'members'])->name('library.members');
+        Route::get('/library/issues', [LibraryController::class, 'issues'])->name('library.issues');
+        Route::get('/library/reservations', [LibraryController::class, 'reservations'])->name('library.reservations');
+        Route::get('/library/reports', [LibraryController::class, 'reports'])->name('library.reports');
+    });
+    Route::middleware('permission:library.create')->group(function () {
+        Route::post('/library/books', [LibraryController::class, 'bookStore'])->name('library.books.store');
+        Route::post('/library/categories', [LibraryController::class, 'categoryStore'])->name('library.categories.store');
+        Route::post('/library/members', [LibraryController::class, 'memberStore'])->name('library.members.store');
+        Route::post('/library/issues', [LibraryController::class, 'issueStore'])->name('library.issues.store');
+        Route::post('/library/reservations', [LibraryController::class, 'reservationStore'])->name('library.reservations.store');
+    });
+    Route::middleware('permission:library.edit')->group(function () {
+        Route::post('/library/issues/{issue}/return', [LibraryController::class, 'returnBook'])->name('library.issues.return');
+        Route::post('/library/issues/{issue}/renew', [LibraryController::class, 'renew'])->name('library.issues.renew');
+        Route::post('/library/reservations/{reservation}/status', [LibraryController::class, 'reservationStatus'])->name('library.reservations.status');
+    });
+
+    // --- Phase 5: Hostel ---
+    Route::middleware('permission:hostel.view')->group(function () {
+        Route::get('/hostel', [HostelController::class, 'index'])->name('hostel.index');
+        Route::get('/hostel/{hostel}', [HostelController::class, 'show'])->name('hostel.show');
+        Route::get('/hostel/{hostel}/allocate', [HostelController::class, 'allocateForm'])->name('hostel.allocate.form');
+        Route::get('/hostel/attendance/list', [HostelController::class, 'attendance'])->name('hostel.attendance');
+        Route::get('/hostel/visitors/list', [HostelController::class, 'visitors'])->name('hostel.visitors');
+        Route::get('/hostel/maintenance/list', [HostelController::class, 'maintenance'])->name('hostel.maintenance');
+    });
+    Route::middleware('permission:hostel.create')->group(function () {
+        Route::post('/hostel', [HostelController::class, 'store'])->name('hostel.store');
+        Route::post('/hostel/{hostel}/rooms', [HostelController::class, 'roomStore'])->name('hostel.rooms.store');
+        Route::post('/hostel/{hostel}/allocate', [HostelController::class, 'allocate'])->name('hostel.allocate');
+        Route::post('/hostel/attendance', [HostelController::class, 'attendanceStore'])->name('hostel.attendance.store');
+        Route::post('/hostel/visitors', [HostelController::class, 'visitorStore'])->name('hostel.visitors.store');
+        Route::post('/hostel/maintenance', [HostelController::class, 'maintenanceStore'])->name('hostel.maintenance.store');
+    });
+    Route::middleware('permission:hostel.edit')->group(function () {
+        Route::post('/hostel/allocations/{allocation}/vacate', [HostelController::class, 'vacate'])->name('hostel.allocations.vacate');
+        Route::post('/hostel/maintenance/{maintenance}/status', [HostelController::class, 'maintenanceStatus'])->name('hostel.maintenance.status');
+    });
+
+    // --- Phase 5: Inventory ---
+    Route::middleware('permission:inventory.view')->group(function () {
+        Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+        Route::get('/inventory/items/{item}', [InventoryController::class, 'itemShow'])->name('inventory.items.show');
+        Route::get('/inventory/vendors', [InventoryController::class, 'vendors'])->name('inventory.vendors');
+        Route::get('/inventory/purchase-requests', [InventoryController::class, 'purchaseRequests'])->name('inventory.purchase-requests');
+        Route::get('/inventory/purchase-orders', [InventoryController::class, 'purchaseOrders'])->name('inventory.purchase-orders');
+        Route::get('/inventory/assets', [InventoryController::class, 'assets'])->name('inventory.assets');
+    });
+    Route::middleware('permission:inventory.create')->group(function () {
+        Route::post('/inventory/items', [InventoryController::class, 'itemStore'])->name('inventory.items.store');
+        Route::post('/inventory/categories', [InventoryController::class, 'categoryStore'])->name('inventory.categories.store');
+        Route::post('/inventory/vendors', [InventoryController::class, 'vendorStore'])->name('inventory.vendors.store');
+        Route::post('/inventory/purchase-requests', [InventoryController::class, 'purchaseRequestStore'])->name('inventory.purchase-requests.store');
+        Route::post('/inventory/purchase-orders', [InventoryController::class, 'purchaseOrderStore'])->name('inventory.purchase-orders.store');
+        Route::post('/inventory/assets', [InventoryController::class, 'assetStore'])->name('inventory.assets.store');
+    });
+    Route::middleware('permission:inventory.edit')->group(function () {
+        Route::post('/inventory/items/{item}/adjust', [InventoryController::class, 'adjust'])->name('inventory.items.adjust');
+        Route::post('/inventory/items/{item}/issue', [InventoryController::class, 'issueStore'])->name('inventory.items.issue');
+        Route::post('/inventory/issues/{issue}/return', [InventoryController::class, 'issueReturn'])->name('inventory.issues.return');
+        Route::post('/inventory/purchase-requests/{pr}/review', [InventoryController::class, 'purchaseRequestReview'])->name('inventory.purchase-requests.review');
+        Route::post('/inventory/purchase-orders/{order}/receive', [InventoryController::class, 'purchaseOrderReceive'])->name('inventory.purchase-orders.receive');
+        Route::post('/inventory/purchase-orders/{order}/status', [InventoryController::class, 'purchaseOrderStatus'])->name('inventory.purchase-orders.status');
+        Route::post('/inventory/assets/{asset}/allocate', [InventoryController::class, 'assetAllocate'])->name('inventory.assets.allocate');
+        Route::post('/inventory/assets/allocations/{allocation}/return', [InventoryController::class, 'assetReturn'])->name('inventory.assets.return');
+        Route::post('/inventory/assets/{asset}/maintenance', [InventoryController::class, 'assetMaintenanceStore'])->name('inventory.assets.maintenance');
+    });
+
+    // --- Phase 5: Certificates ---
+    Route::middleware('permission:certificates.view')->group(function () {
+        Route::get('/certificates', [CertificateController::class, 'index'])->name('certificates.index');
+        Route::get('/certificates/templates', [CertificateController::class, 'templates'])->name('certificates.templates');
+        Route::get('/certificates/{certificate}', [CertificateController::class, 'show'])->name('certificates.show');
+        Route::get('/certificates/{certificate}/pdf', [CertificateController::class, 'pdf'])->name('certificates.pdf');
+    });
+    Route::middleware('permission:certificates.create')->group(function () {
+        Route::post('/certificates', [CertificateController::class, 'store'])->name('certificates.store');
+    });
+    Route::middleware('permission:certificates.manage')->group(function () {
+        Route::post('/certificates/templates', [CertificateController::class, 'templateStore'])->name('certificates.templates.store');
+        Route::post('/certificates/{certificate}/revoke', [CertificateController::class, 'revoke'])->name('certificates.revoke');
     });
 
     Route::get('/placeholder/{module}', [PlaceholderController::class, 'show'])->name('placeholder.show');

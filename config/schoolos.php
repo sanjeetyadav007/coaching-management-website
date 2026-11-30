@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '1.3.0-phase4',
+    'version' => '1.4.0-phase5',
 
     /*
     | Sidebar menu. Each item may carry a `permission` key (permission slug).
@@ -48,7 +48,7 @@ return [
             ['label' => 'Corrections', 'route' => 'attendance.corrections', 'permission' => 'attendance.view'],
             ['label' => 'Locks', 'route' => 'attendance.locks', 'permission' => 'attendance.view'],
             ['label' => 'Biometric (not connected)', 'route' => 'attendance.biometric', 'permission' => 'attendance.view'],
-            ['label' => 'Staff Attendance', 'route' => 'placeholder.show', 'route_params' => ['module' => 'staff-attendance'], 'permission' => 'attendance.view', 'phase' => 3],
+            ['label' => 'Staff Attendance', 'route' => 'hr.staff-attendance', 'permission' => 'hr.view'],
         ]],
         ['label' => 'Fees & Finance', 'icon' => 'wallet', 'permission' => 'fees.view', 'section' => 'School', 'children' => [
             ['label' => 'Fees Overview', 'route' => 'fees.dashboard', 'permission' => 'fees.view'],
@@ -69,14 +69,54 @@ return [
             ['label' => 'Expenses', 'route' => 'expenses.index', 'permission' => 'accounting.view'],
             ['label' => 'Razorpay Settings', 'route' => 'razorpay.settings', 'permission' => 'fees.manage'],
         ]],
-        ['label' => 'Examinations', 'icon' => 'file-text', 'permission' => 'exams.view', 'section' => 'School', 'phase' => 5, 'children' => [
-            ['label' => 'Exams', 'route' => 'placeholder.show', 'route_params' => ['module' => 'examinations'], 'permission' => 'exams.view', 'phase' => 5],
-            ['label' => 'Report Cards', 'route' => 'placeholder.show', 'route_params' => ['module' => 'report-cards'], 'permission' => 'exams.view', 'phase' => 5],
+        ['label' => 'Examinations', 'icon' => 'file-text', 'permission' => 'exams.view', 'section' => 'School', 'children' => [
+            ['label' => 'Exams', 'route' => 'exams.index', 'permission' => 'exams.view'],
+            ['label' => 'Exam Categories', 'route' => 'exams.categories', 'permission' => 'exams.view'],
+            ['label' => 'Grading Scales', 'route' => 'exams.grading-scales', 'permission' => 'exams.view'],
+            ['label' => 'Result Corrections', 'route' => 'exams.corrections', 'permission' => 'exams.view'],
+            ['label' => 'Certificates', 'route' => 'certificates.index', 'permission' => 'certificates.view'],
+            ['label' => 'Certificate Templates', 'route' => 'certificates.templates', 'permission' => 'certificates.manage'],
         ]],
-        ['label' => 'Library', 'icon' => 'library', 'permission' => 'library.view', 'section' => 'Operations', 'phase' => 5, 'route' => 'placeholder.show', 'route_params' => ['module' => 'library']],
-        ['label' => 'Transport', 'icon' => 'bus', 'permission' => 'transport.view', 'section' => 'Operations', 'phase' => 5, 'route' => 'placeholder.show', 'route_params' => ['module' => 'transport']],
-        ['label' => 'Hostel', 'icon' => 'bed-double', 'permission' => 'hostel.view', 'section' => 'Operations', 'phase' => 5, 'route' => 'placeholder.show', 'route_params' => ['module' => 'hostel']],
-        ['label' => 'Inventory', 'icon' => 'boxes', 'permission' => 'inventory.view', 'section' => 'Operations', 'phase' => 5, 'route' => 'placeholder.show', 'route_params' => ['module' => 'inventory']],
+        ['label' => 'HR & Payroll', 'icon' => 'briefcase', 'permission' => 'hr.view', 'section' => 'School', 'children' => [
+            ['label' => 'HR Overview', 'route' => 'hr.index', 'permission' => 'hr.view'],
+            ['label' => 'Designations', 'route' => 'hr.designations', 'permission' => 'hr.view'],
+            ['label' => 'Recruitment', 'route' => 'hr.jobs', 'permission' => 'hr.view'],
+            ['label' => 'Staff Attendance', 'route' => 'hr.staff-attendance', 'permission' => 'hr.view'],
+            ['label' => 'Leave Management', 'route' => 'hr.leaves', 'permission' => 'hr.view'],
+            ['label' => 'Appraisals', 'route' => 'hr.appraisals', 'permission' => 'hr.view'],
+            ['label' => 'Resignations & Exits', 'route' => 'hr.exits', 'permission' => 'hr.view'],
+            ['label' => 'Payroll Runs', 'route' => 'payroll.index', 'permission' => 'payroll.view'],
+            ['label' => 'Salary Structures', 'route' => 'payroll.structures', 'permission' => 'payroll.view'],
+            ['label' => 'Payroll Report', 'route' => 'payroll.report', 'permission' => 'payroll.view'],
+            ['label' => 'Payroll Settings', 'route' => 'payroll.settings', 'permission' => 'payroll.manage'],
+        ]],
+        ['label' => 'Library', 'icon' => 'library', 'permission' => 'library.view', 'section' => 'Operations', 'children' => [
+            ['label' => 'Book Catalogue', 'route' => 'library.index', 'permission' => 'library.view'],
+            ['label' => 'Members', 'route' => 'library.members', 'permission' => 'library.view'],
+            ['label' => 'Issue & Return', 'route' => 'library.issues', 'permission' => 'library.view'],
+            ['label' => 'Reservations', 'route' => 'library.reservations', 'permission' => 'library.view'],
+            ['label' => 'Library Reports', 'route' => 'library.reports', 'permission' => 'library.view'],
+        ]],
+        ['label' => 'Transport', 'icon' => 'bus', 'permission' => 'transport.view', 'section' => 'Operations', 'children' => [
+            ['label' => 'Routes', 'route' => 'transport.index', 'permission' => 'transport.view'],
+            ['label' => 'Vehicles', 'route' => 'transport.vehicles', 'permission' => 'transport.view'],
+            ['label' => 'Drivers', 'route' => 'transport.drivers', 'permission' => 'transport.view'],
+            ['label' => 'Transport Attendance', 'route' => 'transport.attendance', 'permission' => 'transport.view'],
+            ['label' => 'GPS Tracking (not connected)', 'route' => 'transport.gps', 'permission' => 'transport.view'],
+        ]],
+        ['label' => 'Hostel', 'icon' => 'bed-double', 'permission' => 'hostel.view', 'section' => 'Operations', 'children' => [
+            ['label' => 'Hostels', 'route' => 'hostel.index', 'permission' => 'hostel.view'],
+            ['label' => 'Hostel Attendance', 'route' => 'hostel.attendance', 'permission' => 'hostel.view'],
+            ['label' => 'Visitors', 'route' => 'hostel.visitors', 'permission' => 'hostel.view'],
+            ['label' => 'Maintenance', 'route' => 'hostel.maintenance', 'permission' => 'hostel.view'],
+        ]],
+        ['label' => 'Inventory', 'icon' => 'boxes', 'permission' => 'inventory.view', 'section' => 'Operations', 'children' => [
+            ['label' => 'Stock', 'route' => 'inventory.index', 'permission' => 'inventory.view'],
+            ['label' => 'Vendors', 'route' => 'inventory.vendors', 'permission' => 'inventory.view'],
+            ['label' => 'Purchase Requests', 'route' => 'inventory.purchase-requests', 'permission' => 'inventory.view'],
+            ['label' => 'Purchase Orders', 'route' => 'inventory.purchase-orders', 'permission' => 'inventory.view'],
+            ['label' => 'Assets', 'route' => 'inventory.assets', 'permission' => 'inventory.view'],
+        ]],
         ['label' => 'Reports', 'icon' => 'bar-chart-3', 'permission' => 'reports.view', 'section' => 'Insights', 'phase' => 6, 'route' => 'placeholder.show', 'route_params' => ['module' => 'reports']],
         ['label' => 'Users & Roles', 'icon' => 'shield-check', 'permission' => 'users.view', 'section' => 'System', 'children' => [
             ['label' => 'All Users', 'route' => 'users.index', 'permission' => 'users.view'],
@@ -103,6 +143,50 @@ return [
     'timezones' => ['Asia/Kolkata' => 'Asia/Kolkata (IST)', 'Asia/Dubai' => 'Asia/Dubai', 'UTC' => 'UTC'],
 
     'grading_scales' => ['percentage' => 'Percentage', 'grades' => 'Grades (A–F)', 'gpa' => 'GPA (10-point)'],
+
+    /*
+    | Default grade bands (CBSE-style). These are the fallback used when a
+    | school has no grade scale saved in the database; schools manage their
+    | own scales under Examinations → Grading Scales. Boundaries live here
+    | and in the DB — never hardcoded in controllers or services.
+    */
+    'grading_bands' => [
+        ['min_percentage' => 91, 'max_percentage' => 100, 'grade' => 'A1', 'grade_point' => 10, 'remarks' => 'Outstanding'],
+        ['min_percentage' => 81, 'max_percentage' => 90, 'grade' => 'A2', 'grade_point' => 9, 'remarks' => 'Excellent'],
+        ['min_percentage' => 71, 'max_percentage' => 80, 'grade' => 'B1', 'grade_point' => 8, 'remarks' => 'Very Good'],
+        ['min_percentage' => 61, 'max_percentage' => 70, 'grade' => 'B2', 'grade_point' => 7, 'remarks' => 'Good'],
+        ['min_percentage' => 51, 'max_percentage' => 60, 'grade' => 'C1', 'grade_point' => 6, 'remarks' => 'Above Average'],
+        ['min_percentage' => 41, 'max_percentage' => 50, 'grade' => 'C2', 'grade_point' => 5, 'remarks' => 'Average'],
+        ['min_percentage' => 33, 'max_percentage' => 40, 'grade' => 'D', 'grade_point' => 4, 'remarks' => 'Pass'],
+        ['min_percentage' => 0, 'max_percentage' => 32, 'grade' => 'E', 'grade_point' => 0, 'remarks' => 'Needs Improvement'],
+    ],
+
+    /*
+    | Payroll statutory defaults (paise where money). These are DEFAULTS only:
+    | the live values live in SystemSettings, editable by an admin under
+    | Payroll Settings. Changing legal rates never requires a code change.
+    */
+    'payroll' => [
+        'pf_rate' => 12, // % of basic
+        'esi_rate' => 0.75, // % of gross, up to the threshold below
+        'esi_threshold_paise' => 2100000, // ₹21,000 monthly gross
+        'professional_tax_paise' => 20000, // ₹200/month
+        'standard_deduction_paise' => 5000000, // ₹50,000/year
+        // Annual income-tax slabs (new regime style): upto is annual paise, null = no upper limit.
+        'tds_slabs' => [
+            ['upto' => 30000000, 'rate' => 0],
+            ['upto' => 70000000, 'rate' => 5],
+            ['upto' => 100000000, 'rate' => 10],
+            ['upto' => 120000000, 'rate' => 15],
+            ['upto' => 150000000, 'rate' => 20],
+            ['upto' => null, 'rate' => 30],
+        ],
+    ],
+
+    'library' => [
+        'loan_days' => 14,
+        'fine_per_day_paise' => 500, // ₹5/day
+    ],
 
     'affiliation_boards' => ['CBSE' => 'CBSE', 'ICSE' => 'ICSE', 'State Board' => 'State Board', 'IB' => 'IB', 'Other' => 'Other'],
 
