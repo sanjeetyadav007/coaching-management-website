@@ -8,7 +8,7 @@
 | 4 | Complete fees management & finance ERP | ✅ Complete — 2026-11-30, commit `d9b83352f6a81c0a5a8214a9b761a7365417e5cc` |
 | 5 | Examinations, HR, payroll & school operations | ✅ Complete — 2026-11-30, commit `face66015344d9dd1c4b8d3fdfe4aaa36497024d` |
 | 6 | Communication, reporting, analytics & automation | ✅ Complete — 2026-11-30, commit `9445d11551dea91e7b5b0745777ac0f92333928f` |
-| 7 | Security, integrations, QA & production launch | ✅ Complete — 2026-11-30, commit `PHASE7_SHA` |
+| 7 | Security, integrations, QA & production launch | ✅ Complete — 2026-11-30, commit `d7f891485012c35c122c4e0f5333d268d7a56ba9` |
 
 ## Phase 2 — what landed (2026-11-30)
 
@@ -329,4 +329,4 @@
   live Spatie data (18 roles × 297 permissions).
 - Tests: 169 passed (1,232 assertions) — 138 baseline + 31 Phase 7.
   Local testing on SQLite only; TiDB remains UNVERIFIED from this VM.
-- Commit SHA: `PHASE7_SHA`.
+- Commit SHA: `d7f891485012c35c122c4e0f5333d268d7a56ba9`.
