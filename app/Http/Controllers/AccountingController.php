@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Account;
+use App\Models\AuditLog;
 use App\Models\BankReconciliation;
 use App\Models\JournalEntry;
 use App\Models\School;
@@ -142,6 +143,13 @@ class AccountingController extends Controller
         } catch (\InvalidArgumentException $e) {
             return back()->withErrors(['lines' => $e->getMessage()])->withInput();
         }
+        // Manual journal entries are financial adjustments: audit them
+        // (system-posted journals from payments/expenses are already
+        // traceable through their own payment/expense audit rows).
+        AuditLog::create(['user_id' => auth()->id(), 'action' => 'accounting.journal.create', 'module' => 'accounting',
+            'record_type' => JournalEntry::class, 'record_id' => $entry->id,
+            'new_values' => ['entry_no' => $entry->entry_no, 'voucher_type' => $data['voucher_type'], 'entry_date' => $data['entry_date'], 'lines' => $lines],
+            'ip_address' => $request->ip()]);
 
         return redirect()->route('accounting.journals.show', $entry)->with('success', "Journal entry {$entry->entry_no} posted (balanced).");
     }
@@ -253,7 +261,7 @@ class AccountingController extends Controller
         $this->ensureSchoolScope($account);
         $book = AccountingService::bookBalancePaise($account, $data['statement_date']);
         $statement = Money::toPaise($data['statement_balance_rupees']);
-        BankReconciliation::create([
+        $reconciliation = BankReconciliation::create([
             'school_id' => $this->school()->id,
             'account_id' => $account->id,
             'statement_date' => $data['statement_date'],
@@ -264,6 +272,10 @@ class AccountingController extends Controller
             'notes' => $data['notes'] ?? null,
             'reconciled_by' => $statement === $book ? auth()->id() : null,
         ]);
+        AuditLog::create(['user_id' => auth()->id(), 'action' => 'accounting.reconciliation.create', 'module' => 'accounting',
+            'record_type' => BankReconciliation::class, 'record_id' => $reconciliation->id,
+            'new_values' => ['account_id' => $account->id, 'statement_date' => $data['statement_date'], 'statement_balance_paise' => $statement, 'book_balance_paise' => $book, 'difference_paise' => $statement - $book],
+            'ip_address' => $request->ip()]);
 
         return back()->with('success', $statement === $book ? 'Bank statement reconciled — book and statement agree.' : 'Reconciliation saved as draft — difference '.Money::format($statement - $book).' needs investigation.');
     }

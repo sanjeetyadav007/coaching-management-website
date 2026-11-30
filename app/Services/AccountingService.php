@@ -56,12 +56,38 @@ class AccountingService
         return Account::where('school_id', $schoolId)->where('code', $code)->first();
     }
 
-    /** Next sequential entry number, e.g. JE-000123 (per school, locked row-safe). */
+    /**
+     * Next sequential entry number, e.g. JE-000123 (per school).
+     *
+     * Concurrency-safe (Phase 7 fix — previously `count() + 1`, so two
+     * concurrent posts could mint the same number and only fail on the
+     * unique index): the number comes from an atomic increment of a
+     * per-school counter row, locked inside the caller's transaction.
+     * Must be called inside a DB transaction (postJournal does this).
+     * If the counter row does not exist yet it is seeded from the
+     * current journal-entry count, so pre-Phase 7 entries keep their
+     * numbers and the sequence continues after them.
+     */
     public static function nextEntryNo(string $schoolId, string $prefix = 'JE'): string
     {
-        $count = JournalEntry::where('school_id', $schoolId)->count() + 1;
+        $counter = DB::table('journal_counters')->where('school_id', $schoolId)->lockForUpdate()->first();
+        if (! $counter) {
+            // Seed from the current entry count, then record the number
+            // being issued (seed + 1) — NOT the seed itself, or the next
+            // call would re-issue the same number.
+            $next = JournalEntry::where('school_id', $schoolId)->count() + 1;
+            DB::table('journal_counters')->insert([
+                'school_id' => $schoolId, 'last_no' => $next,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        } else {
+            $next = (int) $counter->last_no + 1;
+            DB::table('journal_counters')->where('school_id', $schoolId)->update([
+                'last_no' => $next, 'updated_at' => now(),
+            ]);
+        }
 
-        return $prefix.'-'.str_pad((string) $count, 6, '0', STR_PAD_LEFT);
+        return $prefix.'-'.str_pad((string) $next, 6, '0', STR_PAD_LEFT);
     }
 
     /**

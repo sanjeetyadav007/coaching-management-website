@@ -40,7 +40,8 @@ class ResultService
             throw new InvalidArgumentException('This exam is published. Marks can only change through the result-correction workflow.');
         }
         $count = 0;
-        DB::transaction(function () use ($examSubject, $rows, $user, $exam, &$count) {
+        $changedStudentIds = [];
+        DB::transaction(function () use ($examSubject, $rows, $user, $exam, &$count, &$changedStudentIds) {
             foreach ($rows as $row) {
                 $student = Student::findOrFail($row['student_id']);
                 if ($student->school_id !== $exam->school_id) {
@@ -50,13 +51,26 @@ class ResultService
                 if ($marks !== null && ((float) $marks < 0 || (float) $marks > (float) $examSubject->max_marks)) {
                     throw new InvalidArgumentException("Marks for {$student->fullName()} must be between 0 and {$examSubject->max_marks}.");
                 }
+                $previous = ExamMark::where('exam_subject_id', $examSubject->id)->where('student_id', $student->id)->first();
                 ExamMark::updateOrCreate(
                     ['exam_subject_id' => $examSubject->id, 'student_id' => $student->id],
                     ['exam_id' => $exam->id, 'marks_obtained' => $marks, 'is_absent' => (bool) $row['is_absent'], 'entered_by' => $user->id]
                 );
                 $count++;
+                $changedStudentIds[] = $student->id;
+                // Marks changes are sensitive: record the previous value
+                // per student so a later correction can be traced.
+                if ($previous && ((string) $previous->marks_obtained !== (string) $marks || (bool) $previous->is_absent !== (bool) $row['is_absent'])) {
+                    AuditLog::create(['user_id' => $user->id, 'action' => 'exam.marks.change', 'module' => 'exams',
+                        'record_type' => ExamMark::class, 'record_id' => $previous->id,
+                        'old_values' => ['marks_obtained' => $previous->marks_obtained, 'is_absent' => $previous->is_absent],
+                        'new_values' => ['marks_obtained' => $marks, 'is_absent' => (bool) $row['is_absent'], 'exam_subject_id' => $examSubject->id]]);
+                }
             }
         });
+        AuditLog::create(['user_id' => $user->id, 'action' => 'exam.marks.enter', 'module' => 'exams',
+            'record_type' => ExamSubject::class, 'record_id' => $examSubject->id,
+            'new_values' => ['exam_id' => $exam->id, 'marks_entered' => $count, 'student_ids' => $changedStudentIds]]);
 
         return $count;
     }
@@ -64,8 +78,13 @@ class ResultService
     /** Verify (lock) all entered marks for one exam subject. */
     public static function verifyMarks(ExamSubject $examSubject, User $user): int
     {
-        return ExamMark::where('exam_subject_id', $examSubject->id)
+        $count = ExamMark::where('exam_subject_id', $examSubject->id)
             ->update(['verified' => true, 'verified_by' => $user->id, 'verified_at' => now()]);
+        AuditLog::create(['user_id' => $user->id, 'action' => 'exam.marks.verify', 'module' => 'exams',
+            'record_type' => ExamSubject::class, 'record_id' => $examSubject->id,
+            'new_values' => ['marks_verified' => $count]]);
+
+        return $count;
     }
 
     /** Compute (or recompute) the result row for one student in one exam. */

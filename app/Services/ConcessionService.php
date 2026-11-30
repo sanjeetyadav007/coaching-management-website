@@ -15,7 +15,7 @@ class ConcessionService
 {
     public static function request(array $data, User $requester): FeeConcession
     {
-        return FeeConcession::create([
+        $concession = FeeConcession::create([
             'school_id' => $data['school_id'],
             'student_id' => $data['student_id'],
             'academic_session_id' => $data['academic_session_id'],
@@ -29,6 +29,11 @@ class ConcessionService
             'valid_from' => $data['valid_from'] ?? null,
             'valid_to' => $data['valid_to'] ?? null,
         ]);
+        AuditLog::create(['user_id' => $requester->id, 'action' => 'fee_concession.request', 'module' => 'fees',
+            'record_type' => FeeConcession::class, 'record_id' => $concession->id,
+            'new_values' => ['student_id' => $concession->student_id, 'type' => $concession->type, 'percent' => $concession->percent, 'amount_paise' => $concession->amount_paise]]);
+
+        return $concession;
     }
 
     public static function approve(FeeConcession $concession, User $approver): FeeConcession

@@ -35,6 +35,23 @@ class AuditLog extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        // Audit logs are evidence: they may be created and read, never
+        // rewritten or deleted. There are no update/delete routes for
+        // audit logs anywhere in the app; this model-level guard is the
+        // second line of defence — even code that calls update()/delete()
+        // directly is refused. Returning false from the event cancels
+        // the operation (update() returns false, delete() returns false,
+        // and the row is unchanged).
+        static::updating(function () {
+            return false;
+        });
+        static::deleting(function () {
+            return false;
+        });
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

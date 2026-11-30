@@ -20,5 +20,19 @@
         </form>
     @endif
 </x-sos-card>
-</div></div>
+</div>
+@if($user->two_factor_enabled)
+<div class="col-12 col-lg-6">
+<x-sos-card title="Recovery codes" subtitle="One-time codes for signing in if you lose your authenticator app.">
+    <p>{{ $recoveryCodesRemaining }} unused recovery code(s) remaining.</p>
+    <p class="text-muted small">Regenerating creates a new set of 8 codes and invalidates all previous codes, used or unused. The new codes are shown once — save them before leaving the page.</p>
+    <form action="{{ route('security.mfa.recovery-codes.regenerate') }}" method="POST">
+        @csrf
+        <x-sos-input label="Confirm with your password to regenerate" name="password" type="password" required />
+        <x-sos-button type="submit" variant="secondary" icon="refresh-cw">Regenerate recovery codes</x-sos-button>
+    </form>
+</x-sos-card>
+</div>
+@endif
+</div>
 @endsection

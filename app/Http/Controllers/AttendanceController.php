@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AttendanceCorrection;
 use App\Models\AttendanceLock;
 use App\Models\AttendanceRecord;
+use App\Models\AuditLog;
 use App\Models\BiometricConsent;
 use App\Models\Employee;
 use App\Models\SchoolClass;
@@ -223,9 +224,14 @@ class AttendanceController extends Controller
         if ($record->status === $v['requested_status']) {
             return back()->withErrors(['requested_status' => 'The record already has this status.']);
         }
-        AttendanceCorrection::create(['school_id' => $school->id, 'attendance_record_id' => $record->id,
+        $correction = AttendanceCorrection::create(['school_id' => $school->id, 'attendance_record_id' => $record->id,
             'requested_by' => $request->user()->id, 'requested_status' => $v['requested_status'],
             'current_status' => $record->status, 'reason' => $v['reason']]);
+        AuditLog::create(['user_id' => $request->user()->id, 'action' => 'attendance.correction.request', 'module' => 'attendance',
+            'record_type' => AttendanceCorrection::class, 'record_id' => $correction->id,
+            'old_values' => ['status' => $record->status], 'new_values' => ['requested_status' => $v['requested_status'], 'reason' => $v['reason']],
+            'ip_address' => $request->ip()]);
+
         return redirect()->route('attendance.corrections')->with('success', 'Correction requested. It needs approval before it applies.');
     }
     public function correctionReview(Request $request, AttendanceCorrection $correction)
@@ -241,6 +247,11 @@ class AttendanceController extends Controller
                 $correction->record->update(['status' => $correction->requested_status]);
             }
         });
+        AuditLog::create(['user_id' => $request->user()->id, 'action' => 'attendance.correction.'.($v['status'] === 'approved' ? 'approve' : 'reject'), 'module' => 'attendance',
+            'record_type' => AttendanceCorrection::class, 'record_id' => $correction->id,
+            'old_values' => ['status' => $correction->current_status], 'new_values' => ['status' => $correction->requested_status, 'review' => $v['status'], 'review_note' => $v['review_note'] ?? null],
+            'ip_address' => $request->ip()]);
+
         return redirect()->route('attendance.corrections')->with('success', 'Correction '.$v['status'].'.');
     }
 

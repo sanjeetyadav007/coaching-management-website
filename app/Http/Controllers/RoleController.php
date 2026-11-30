@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Http\Request;
@@ -48,6 +49,10 @@ class RoleController extends Controller
         ]);
         $role->syncPermissions($this->grantablePermissions($validated['permissions'] ?? []));
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+        AuditLog::create(['user_id' => $request->user()->id, 'action' => 'role.create', 'module' => 'roles',
+            'record_type' => Role::class, 'record_id' => $role->id,
+            'new_values' => ['name' => $role->name, 'level' => $role->level, 'permissions' => $role->permissions->pluck('name')->all()],
+            'ip_address' => $request->ip()]);
 
         return redirect()->route('roles.index')->with('success', 'Role created.');
     }
@@ -73,6 +78,8 @@ class RoleController extends Controller
         ]);
 
         abort_if(($validated['level'] ?? $role->level) > $this->actorMaxRoleLevel(), 403, 'Role level cannot exceed your own.');
+        $oldPermissions = $role->permissions->pluck('name')->all();
+        $oldValues = ['name' => $role->name, 'level' => $role->level, 'permissions' => $oldPermissions];
         $role->update([
             'name' => $validated['name'],
             'slug' => Str::slug($validated['name']),
@@ -81,6 +88,11 @@ class RoleController extends Controller
         ]);
         $role->syncPermissions(Permission::whereIn('id', $validated['permissions'] ?? [])->get());
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+        AuditLog::create(['user_id' => $request->user()->id, 'action' => 'role.permissions.update', 'module' => 'roles',
+            'record_type' => Role::class, 'record_id' => $role->id,
+            'old_values' => $oldValues,
+            'new_values' => ['name' => $role->name, 'level' => $role->level, 'permissions' => $role->fresh()->permissions->pluck('name')->all()],
+            'ip_address' => $request->ip()]);
 
         return redirect()->route('roles.index')->with('success', 'Role updated.');
     }
@@ -93,6 +105,10 @@ class RoleController extends Controller
         if ($role->users()->count() > 0) {
             return back()->withErrors(['role' => 'This role is assigned to users. Remove the assignments first.']);
         }
+        AuditLog::create(['user_id' => request()->user()->id, 'action' => 'role.delete', 'module' => 'roles',
+            'record_type' => Role::class, 'record_id' => $role->id,
+            'old_values' => ['name' => $role->name, 'permissions' => $role->permissions->pluck('name')->all()],
+            'ip_address' => request()->ip()]);
         $role->delete();
 
         return redirect()->route('roles.index')->with('success', 'Role deleted.');

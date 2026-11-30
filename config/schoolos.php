@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '1.5.0-phase6',
+    'version' => '1.6.0-phase7',
 
     /*
     | Sidebar menu. Each item may carry a `permission` key (permission slug).
@@ -141,6 +141,7 @@ return [
             ['label' => 'Change Password', 'route' => 'security.password'],
         ]],
         ['label' => 'Settings', 'icon' => 'settings', 'route' => 'settings.index', 'permission' => 'settings.manage', 'section' => 'System'],
+        ['label' => 'Integrations', 'icon' => 'plug', 'route' => 'integrations.index', 'permission' => 'settings.view', 'section' => 'System'],
         ['label' => 'Design System', 'icon' => 'palette', 'route' => 'design-system', 'permission' => null, 'section' => 'System'],
     ],
 

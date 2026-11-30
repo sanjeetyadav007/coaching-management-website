@@ -12,6 +12,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Render terminates TLS at its proxy and forwards plain HTTP to the
+        // container. Without trusting the proxy Laravel sees every request
+        // as http:// and emits http:// asset URLs, which browsers block as
+        // mixed content on the https:// page — the whole site renders
+        // unstyled. Trust Render's proxy so X-Forwarded-Proto is honoured.
+        $middleware->trustProxies(at: '*');
         $middleware->web(append: [
             \App\Http\Middleware\SecurityHeaders::class,
             \App\Http\Middleware\EnsurePasswordChanged::class,

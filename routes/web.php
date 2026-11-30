@@ -87,11 +87,18 @@ Route::middleware('auth')->group(function () {
     Route::post('/security/mfa/setup', [AuthController::class, 'setupMfa'])->name('security.mfa.setup');
     Route::post('/security/mfa/confirm', [AuthController::class, 'confirmMfa'])->name('security.mfa.confirm');
     Route::post('/security/mfa/disable', [AuthController::class, 'disableMfa'])->name('security.mfa.disable');
+    Route::get('/security/mfa/recovery-codes', [AuthController::class, 'showRecoveryCodes'])->name('security.mfa.recovery-codes');
+    Route::post('/security/mfa/recovery-codes/regenerate', [AuthController::class, 'regenerateRecoveryCodes'])->name('security.mfa.recovery-codes.regenerate');
     Route::get('/security/password', [AuthController::class, 'showChangePassword'])->name('security.password');
     Route::put('/security/password', [AuthController::class, 'changePassword'])->name('security.password.update');
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index')->middleware('permission:settings.view');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update')->middleware('permission:settings.manage');
+
+    // --- Phase 7: Integrations hub (one settings area for every provider) ---
+    Route::get('/integrations', [\App\Http\Controllers\IntegrationController::class, 'index'])->name('integrations.index')->middleware('permission:settings.view');
+    Route::get('/integrations/errors', [\App\Http\Controllers\IntegrationController::class, 'errors'])->name('integrations.errors')->middleware('permission:settings.view');
+    Route::get('/integrations/{key}', [\App\Http\Controllers\IntegrationController::class, 'show'])->name('integrations.show')->middleware('permission:settings.view');
 
     Route::get('/search', [SearchController::class, 'index'])->name('search');
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\LoginHistory;
+use App\Models\MfaRecoveryCode;
 use App\Models\User;
 use App\Services\QrService;
 use App\Services\TotpService;
@@ -89,15 +90,34 @@ class AuthController extends Controller
 
     public function verifyMfaChallenge(Request $request)
     {
-        $request->validate(['code' => ['required', 'string', 'size:6']]);
+        // Accepts either the 6-digit TOTP code or a one-time recovery code
+        // (10 characters, shown as XXXXX-XXXXX). A recovery code is
+        // single-use: it is marked used the moment it authenticates.
+        $request->validate(['code' => ['required', 'string', 'min:6', 'max:13']]);
         $user = User::find(session('mfa_user_id'));
         if (! $user || ! $user->two_factor_secret) {
             return redirect()->route('login');
         }
-        if (! TotpService::verify($user->two_factor_secret, $request->input('code'))) {
+        $code = $request->input('code');
+        // A 6-character code is a TOTP code; anything else is tried as a
+        // recovery code (so a recovery code that happens to contain 6
+        // digits is never mistaken for a TOTP code).
+        $totpOk = strlen($code) === 6 && TotpService::verify($user->two_factor_secret, $code);
+        $recoveryOk = false;
+        if (! $totpOk) {
+            $recoveryOk = $this->consumeRecoveryCode($user, $code);
+        }
+        if (! $totpOk && ! $recoveryOk) {
             $this->recordLogin($request, $user, false, 'invalid MFA code', true);
 
             return back()->withErrors(['code' => 'The verification code is incorrect.']);
+        }
+        if ($recoveryOk) {
+            AuditLog::create([
+                'user_id' => $user->id, 'action' => 'mfa.recovery_code_used', 'module' => 'auth',
+                'record_type' => 'user', 'record_id' => $user->id,
+                'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(),
+            ]);
         }
 
         $remember = (bool) session('mfa_remember', false);
@@ -257,7 +277,10 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        return view('auth.mfa', ['user' => $user]);
+        return view('auth.mfa', [
+            'user' => $user,
+            'recoveryCodesRemaining' => MfaRecoveryCode::where('user_id', $user->id)->whereNull('used_at')->count(),
+        ]);
     }
 
     public function setupMfa(Request $request)
@@ -279,14 +302,93 @@ class AuthController extends Controller
         if (! $secret || ! TotpService::verify($secret, $request->input('code'))) {
             return back()->withErrors(['code' => 'The verification code is incorrect. Try again.']);
         }
-        $request->user()->update([
+        $user = $request->user();
+        $user->update([
             'two_factor_secret' => $secret,
             'two_factor_enabled' => true,
             'two_factor_confirmed_at' => now(),
         ]);
         $request->session()->forget('mfa_setup_secret');
 
-        return redirect()->route('security.mfa')->with('success', 'Two-factor authentication is now enabled.');
+        // Phase 7: one-time recovery codes, shown exactly once. Only the
+        // bcrypt hashes are stored; the plaintext codes live in the
+        // session flash for the single redirect that displays them.
+        $codes = $this->generateRecoveryCodes($user);
+        $request->session()->flash('mfa_recovery_codes', $codes);
+
+        return redirect()->route('security.mfa.recovery-codes');
+    }
+
+    /**
+     * One-time display of freshly generated recovery codes. The plaintext
+     * codes exist only in the session flash from generation/regeneration;
+     * refreshing or revisiting this page shows nothing (codes are not
+     * recoverable afterwards — regenerate to get a new set).
+     */
+    public function showRecoveryCodes(Request $request)
+    {
+        $codes = $request->session()->get('mfa_recovery_codes');
+        if (! is_array($codes) || $codes === []) {
+            return redirect()->route('security.mfa');
+        }
+
+        return view('auth.mfa-recovery-codes', ['codes' => $codes]);
+    }
+
+    public function regenerateRecoveryCodes(Request $request)
+    {
+        $request->validate(['password' => ['required', 'current_password']]);
+        $user = $request->user();
+        abort_if(! $user->two_factor_enabled, 403, 'Two-factor authentication is not enabled.');
+        $codes = $this->generateRecoveryCodes($user);
+        AuditLog::create([
+            'user_id' => $user->id, 'action' => 'mfa.recovery_codes_regenerated', 'module' => 'auth',
+            'record_type' => 'user', 'record_id' => $user->id,
+            'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(),
+        ]);
+        $request->session()->flash('mfa_recovery_codes', $codes);
+
+        return redirect()->route('security.mfa.recovery-codes');
+    }
+
+    /**
+     * Generate 8 fresh recovery codes for a user, deleting all previous
+     * ones (used and unused). Returns the plaintext codes — the caller
+     * must show them once and never persist them.
+     */
+    private function generateRecoveryCodes(User $user): array
+    {
+        MfaRecoveryCode::where('user_id', $user->id)->delete();
+        $codes = [];
+        for ($i = 0; $i < 8; $i++) {
+            $raw = strtoupper(Str::random(10));
+            // Drop ambiguous characters so a printed code is unambiguous.
+            $raw = strtr($raw, ['0' => '2', 'O' => 'X', '1' => '3', 'I' => 'Y', 'L' => 'Z']);
+            $code = substr($raw, 0, 5).'-'.substr($raw, 5, 5);
+            MfaRecoveryCode::create(['user_id' => $user->id, 'code_hash' => Hash::make($code)]);
+            $codes[] = $code;
+        }
+
+        return $codes;
+    }
+
+    /** Normalise and consume one unused recovery code. True on success. */
+    private function consumeRecoveryCode(User $user, string $input): bool
+    {
+        $normalised = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $input));
+        if (strlen($normalised) !== 10) {
+            return false;
+        }
+        $candidate = substr($normalised, 0, 5).'-'.substr($normalised, 5, 5);
+        foreach (MfaRecoveryCode::where('user_id', $user->id)->whereNull('used_at')->get() as $row) {
+            if (Hash::check($candidate, $row->code_hash)) {
+                $row->update(['used_at' => now()]);
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function disableMfa(Request $request)
@@ -297,6 +399,7 @@ class AuthController extends Controller
             'two_factor_enabled' => false,
             'two_factor_confirmed_at' => null,
         ]);
+        MfaRecoveryCode::where('user_id', $request->user()->id)->delete();
 
         return redirect()->route('security.mfa')->with('success', 'Two-factor authentication disabled.');
     }

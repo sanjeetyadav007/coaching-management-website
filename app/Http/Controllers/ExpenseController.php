@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Services\AccountingService;
@@ -86,6 +87,10 @@ class ExpenseController extends Controller
             return back()->withErrors(['expense' => 'Only a pending expense can be approved.']);
         }
         $expense->update(['status' => 'approved', 'approved_by' => auth()->id()]);
+        AuditLog::create(['user_id' => auth()->id(), 'action' => 'expense.approve', 'module' => 'accounting',
+            'record_type' => Expense::class, 'record_id' => $expense->id,
+            'old_values' => ['status' => 'pending'], 'new_values' => ['status' => 'approved', 'amount_paise' => $expense->amount_paise],
+            'ip_address' => request()->ip()]);
 
         return back()->with('success', 'Expense approved.');
     }
@@ -98,6 +103,10 @@ class ExpenseController extends Controller
             return back()->withErrors(['expense' => 'Only a pending expense can be rejected.']);
         }
         $expense->update(['status' => 'rejected', 'approved_by' => auth()->id()]);
+        AuditLog::create(['user_id' => auth()->id(), 'action' => 'expense.reject', 'module' => 'accounting',
+            'record_type' => Expense::class, 'record_id' => $expense->id,
+            'old_values' => ['status' => 'pending'], 'new_values' => ['status' => 'rejected', 'amount_paise' => $expense->amount_paise],
+            'ip_address' => request()->ip()]);
 
         return back()->with('success', 'Expense rejected.');
     }
@@ -111,6 +120,10 @@ class ExpenseController extends Controller
         }
         $entry = AccountingService::postExpensePayment($expense, $data['payment_method']);
         $expense->update(['status' => 'paid', 'payment_method' => $data['payment_method'], 'paid_at' => now(), 'journal_entry_id' => $entry->id]);
+        AuditLog::create(['user_id' => auth()->id(), 'action' => 'expense.pay', 'module' => 'accounting',
+            'record_type' => Expense::class, 'record_id' => $expense->id,
+            'old_values' => ['status' => 'approved'], 'new_values' => ['status' => 'paid', 'payment_method' => $data['payment_method'], 'journal_entry_no' => $entry->entry_no],
+            'ip_address' => request()->ip()]);
 
         return back()->with('success', "Expense paid — journal entry {$entry->entry_no} posted.");
     }

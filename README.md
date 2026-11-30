@@ -2,13 +2,17 @@
 
 SCHOOL OS is a modular, multi-school, multi-campus School ERP built with
 **Laravel 13 (PHP 8.3)**, Bootstrap 5, vanilla JavaScript, Lucide icons and
-Chart.js. It is developed in 7 phases; this repository currently contains
-**Phase 2 — Authentication, Users, Roles & Core School Management** (Phase 1
-is complete underneath it).
+Chart.js. It is developed in 7 phases; this repository contains **all 7
+phases, complete** — foundation, auth/RBAC, academics, fees & finance,
+examinations/HR/payroll/operations, communication/reporting/analytics, and
+security/integrations/QA/production launch (Phase 7).
 
-> **Status: Phase 2 complete.** Phases 3–7 are planned and tracked in
-> `docs/PHASES.md`. Nothing in this repo claims a feature that has not been
-> implemented and tested.
+> **Status: all 7 phases complete.** Tracked in `docs/PHASES.md`.
+> Nothing in this repo claims a feature that has not been implemented and
+> tested. What is *not* production-ready yet is listed honestly in
+> `docs/DELIVERY_CHECKLIST.md` (live Render/TiDB verification, scheduler
+> cron job, SMTP and payment providers, off-host file backup) — those are
+> deployment steps, not missing code.
 
 ## What Phase 1 delivers
 
@@ -96,9 +100,9 @@ Phase 3 (Academics, Timetable, Attendance, Homework, Discipline, Session
 Rollover) is built. Phase 4 (Fees & Finance ERP) is built. Phase 5
 (Examinations, HR, Payroll, Transport, Library, Hostel, Inventory,
 Certificates) is built. Phase 6 (Communication, Reporting, Analytics &
-Automation) is built, including the central reporting centre. Modules not
-yet built link to honest "Coming in Phase N" pages — there are no dead
-links and no fake module UIs.
+Automation) is built, including the central reporting centre. Phase 7
+(Security, Integrations, QA & Production Launch) is built — see below.
+There are no dead links and no fake module UIs.
 
 ## Phase 3 — Academics, timetable & attendance engine
 
@@ -269,6 +273,76 @@ with authorised downloads. See `docs/PHASES.md` and
 - Calendar & events: a real month-grid calendar fed by `SchoolEvent`
   records, exam schedules and holidays — not a static mock.
 
+## Phase 7 — Security, integrations, QA & production launch
+
+- **MFA recovery codes** — 8 one-time codes generated at TOTP setup,
+  shown exactly once, stored only as bcrypt hashes; each works once at
+  the login challenge and is then dead. Regeneration invalidates all
+  previous codes. Recovery-code use is audit-logged.
+- **TOTP secret encrypted at rest** — the secret is stored with
+  Laravel's `encrypted` cast (APP_KEY), never plaintext; the Phase 7
+  migration encrypts any legacy plaintext values in place.
+- **Authorisation tests for every major module** — a role-less user
+  gets 403 on all 35 module index pages; cross-school IDOR gets
+  403/404 on Phase 4–6 records (fee payment, report card, payslip,
+  certificate, transport route, hostel, inventory item, library book).
+- **Audit system hardened** — audit logs are append-only (no
+  update/delete routes *and* a model-level guard that refuses
+  update/delete attempts, tested). Missing audit calls added:
+  role/permission changes, user role assignment, attendance
+  correction request + approval, marks changes (old/new values),
+  concession requests, manual journal entries, bank reconciliations,
+  expense approve/reject/pay.
+- **Backup & recovery** — `backup:database` (SQLite copy +
+  `integrity_check`, or `mysqldump` for MySQL/TiDB) and
+  `backup:verify` (integrity + completion checks), scheduled daily
+  02:00 / 02:30 with 30-day retention pruning; full procedures in
+  `docs/BACKUP_RECOVERY.md`. Also fixed: the Phase 6 commands
+  (`messages:dispatch-scheduled`, `fees:send-reminders`) existed but
+  were never scheduled — they are wired in `routes/console.php` now.
+- **Integrations hub** (`/integrations`) — one settings area for all
+  ten integrations (Razorpay, UPI, SMS, email, WhatsApp, QR,
+  biometric, face recognition, GPS, cloud storage), each with settings
+  link, honest status (Connected / Not connected / Error) and error
+  log. Credentials live in the environment only, never in the DB or
+  the repo. With no credentials, every provider honestly reads
+  "Not connected" (QR is the only built-in "Connected"). See
+  `docs/INTEGRATIONS.md`.
+- **Accounting concurrency fix** — journal entry numbers now come
+  from a per-school counter row (locked inside the posting
+  transaction) instead of `count() + 1`; the unique index remains as
+  backstop.
+- **QA battery** — 31 new Phase 7 tests (169 total, all passing):
+  the four end-to-end chains (attendance → parent notification;
+  demand → payment → receipt → ledger → accounting; exam → marks →
+  result → report card → parent portal; employee → attendance →
+  leave → payroll), measured performance (500-student list 0.54s,
+  bulk attendance for 50 in 0.28s, monthly fee generation for 500
+  students in 1.9s, 500-student CSV export in 0.16s — SQLite, dev
+  VM), CSRF exemption audit (only the signature-verified Razorpay
+  webhook), and the scheduler inventory. Full report:
+  `docs/TEST_REPORT.md`.
+- **Bugs found & fixed by the Phase 7 sweep** — `fees/payment-show`
+  rendered a 500 for every payment (`@endif@endcan` left `@endcan`
+  uncompiled; the same pattern Phase 5 fixed in 16 other views, this
+  one was missed); the integrations hub passed an `errors` array that
+  collided with Laravel's shared `$errors` bag; the email status
+  treated the `array` mailer as connected.
+- **Docs** — `docs/DEPLOYMENT.md` (Render + TiDB, TLS fix, scheduler
+  cron, env vars), `docs/ADMIN_GUIDE.md`, `docs/USER_MANUAL.md`,
+  `docs/TEST_REPORT.md`, `docs/DELIVERY_CHECKLIST.md` (with the
+  honest production-ready verdict and known limitations),
+  `docs/ROLE_PERMISSION_MATRIX.md` (generated from live Spatie data:
+  18 roles × 297 permissions).
+- **Known limitations, decided explicitly** — hostel fees are manual
+  demands only; payroll keeps its school-wide default structure for
+  structure-less employees (by design, tested); biometric / face /
+  GPS / SMS / WhatsApp / Razorpay / S3 are integration-ready and
+  "Not connected" until real credentials exist; file-storage backup
+  off-host is not automated; no external error tracker is wired; live
+  TiDB/Render verification and a real-browser responsive pass are
+  still to be done. See `docs/DELIVERY_CHECKLIST.md` §8.
+
 ## Quick start (local development)
 
 ```bash
@@ -347,9 +421,12 @@ template with placeholder values only.
 php artisan test
 ```
 
-Phase 1 tests cover: guest redirect to login, login success/failure,
-dashboard rendering with real seeded metrics, settings save + validation,
-global search, placeholder pages, and the dashboard JSON API.
+Full suite (2026-11-30): **169 passed, 1,232 assertions** — 138 baseline
+(Phases 1–6) + 31 Phase 7 tests (MFA recovery codes, encrypted TOTP
+secret, audit-log immutability, authorisation per module, backup
+commands, integration status honesty, the four end-to-end chains,
+measured performance timings, scheduler inventory). Full results and
+the smoke-test crawl in `docs/TEST_REPORT.md`.
 
 ## Project layout
 

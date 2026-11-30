@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -65,6 +66,9 @@ class UserController extends Controller
             'email_verified_at' => now(),
         ]);
         $user->syncRoles($this->assignableRoles($validated['roles'] ?? []));
+        AuditLog::create(['user_id' => $request->user()->id, 'action' => 'user.create', 'module' => 'users',
+            'record_type' => User::class, 'record_id' => $user->id,
+            'new_values' => ['email' => $user->email, 'roles' => $user->roles->pluck('name')->all()], 'ip_address' => $request->ip()]);
 
         return redirect()->route('users.index')->with('success', 'User created.');
     }
@@ -95,6 +99,8 @@ class UserController extends Controller
             'roles.*' => ['exists:roles,id'],
         ]);
 
+        $oldRoles = $user->roles->pluck('name')->all();
+        $oldStatus = $user->status;
         $user->update([
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -103,6 +109,11 @@ class UserController extends Controller
             'password' => ! empty($validated['password']) ? Hash::make($validated['password']) : $user->password,
         ]);
         $user->syncRoles($this->assignableRoles($validated['roles'] ?? []));
+        AuditLog::create(['user_id' => $request->user()->id, 'action' => 'user.roles.update', 'module' => 'users',
+            'record_type' => User::class, 'record_id' => $user->id,
+            'old_values' => ['roles' => $oldRoles, 'status' => $oldStatus],
+            'new_values' => ['roles' => $user->fresh()->roles->pluck('name')->all(), 'status' => $user->status],
+            'ip_address' => $request->ip()]);
 
         return redirect()->route('users.index')->with('success', 'User updated.');
     }
@@ -114,7 +125,11 @@ class UserController extends Controller
         if ($user->id === $request->user()->id) {
             return back()->withErrors(['status' => 'You cannot deactivate your own account.']);
         }
+        $oldStatus = $user->status;
         $user->update(['status' => $user->status === 'active' ? 'inactive' : 'active']);
+        AuditLog::create(['user_id' => $request->user()->id, 'action' => 'user.status.update', 'module' => 'users',
+            'record_type' => User::class, 'record_id' => $user->id,
+            'old_values' => ['status' => $oldStatus], 'new_values' => ['status' => $user->status], 'ip_address' => $request->ip()]);
 
         return back()->with('success', 'User status updated to '.$user->status.'.');
     }
@@ -126,6 +141,9 @@ class UserController extends Controller
         if ($user->id === $request->user()->id) {
             return back()->withErrors(['user' => 'You cannot delete your own account.']);
         }
+        AuditLog::create(['user_id' => $request->user()->id, 'action' => 'user.delete', 'module' => 'users',
+            'record_type' => User::class, 'record_id' => $user->id,
+            'old_values' => ['email' => $user->email, 'roles' => $user->roles->pluck('name')->all()], 'ip_address' => $request->ip()]);
         $user->delete();
 
         return redirect()->route('users.index')->with('success', 'User deactivated (soft-deleted).');

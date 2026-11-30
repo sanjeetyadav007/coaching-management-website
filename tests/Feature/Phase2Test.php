@@ -105,7 +105,7 @@ class Phase2Test extends TestCase
         $this->assertNotEmpty($secret);
         $code = TotpService::currentCode($secret);
         $this->actingAs($this->admin)->post('/security/mfa/confirm', ['code' => $code])
-            ->assertRedirect(route('security.mfa'));
+            ->assertRedirect(route('security.mfa.recovery-codes')); // Phase 7: confirm shows the one-time recovery codes
         $this->assertTrue($this->admin->fresh()->two_factor_enabled);
 
         // Login now challenges for MFA.

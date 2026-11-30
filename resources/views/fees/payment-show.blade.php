@@ -29,7 +29,7 @@
 <div class="d-flex flex-wrap gap-2">
 @if($payment->status === 'pending')<form method="POST" action="{{ route('fees.payments.verify', $payment) }}">@csrf<button class="sos-btn sos-btn-primary" type="submit">Verify payment</button></form>@endif
 @if($payment->status === 'verified')<form method="POST" action="{{ route('fees.payments.cancel', $payment) }}" onsubmit="return confirm('Cancel this payment? The receipt stays voided and the number is never reused.')">@csrf<button class="sos-btn sos-btn-secondary" type="submit">Cancel payment</button></form>@endif
-@can('fees.edit')@if($payment->is_advance || $payment->allocations->sum('amount_paise') < $payment->amount_paise)<form method="POST" action="{{ route('fees.payments.apply-advance', $payment) }}">@csrf<button class="sos-btn sos-btn-secondary" type="submit">Apply advance to demands</button></form>@endif@endcan
+@can('fees.edit')@if($payment->is_advance || $payment->allocations->sum('amount_paise') < $payment->amount_paise)<form method="POST" action="{{ route('fees.payments.apply-advance', $payment) }}">@csrf<button class="sos-btn sos-btn-secondary" type="submit">Apply advance to demands</button></form>@endif @endcan
 </div>
 @if($payment->status === 'verified')
 <form method="POST" action="{{ route('fees.refunds.store', $payment) }}" class="row g-2 mt-3">@csrf

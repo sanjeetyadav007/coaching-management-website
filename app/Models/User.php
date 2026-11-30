@@ -52,6 +52,9 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'two_factor_enabled' => 'boolean',
             'two_factor_confirmed_at' => 'datetime',
+            // Phase 7: the TOTP secret is encrypted at rest (Laravel
+            // `encrypted` cast, APP_KEY). Never store or log it plaintext.
+            'two_factor_secret' => 'encrypted',
             'password' => 'hashed',
         ];
     }

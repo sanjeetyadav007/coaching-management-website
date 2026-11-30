@@ -18,10 +18,45 @@ services:
       - key: APP_DEBUG
         value: "false"
       # APP_URL is set to the real Render URL after the service is created.
+      # Actual service URL (created 2026-11-30): https://school-os-wp2x.onrender.com
       - key: APP_URL
-        value: https://school-os.onrender.com
+        value: https://school-os-wp2x.onrender.com
       - key: APP_KEY
         sync: false
+      # Logging: production logs at warning level to the single log file;
+      # LOG_CHANNEL=stack + LOG_STACK=single is the Laravel default.
+      - key: LOG_CHANNEL
+        value: stack
+      - key: LOG_LEVEL
+        value: warning
+      # Mail: log driver until a real SMTP provider is configured in the
+      # dashboard (MAIL_MAILER=smtp + MAIL_HOST/USERNAME/PASSWORD).
+      - key: MAIL_MAILER
+        value: log
+      - key: MAIL_FROM_ADDRESS
+        value: noreply@school-os.local
+      # Backups (Phase 7): daily 02:00 + verify 02:30 via the scheduler.
+      # The scheduler needs a Render cron job running
+      # `php artisan schedule:run` every minute (see docs/DEPLOYMENT.md).
+      - key: BACKUP_RETENTION_DAYS
+        value: "30"
+      # Seed passwords: set in the dashboard before the first deploy so
+      # migrations + seed can create the initial admin. The seeders throw
+      # without these; there is no default password.
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_DEMO_PASSWORD
+        sync: false
+      # Integrations (Phase 7): all empty until real provider credentials
+      # exist — the Integrations hub shows "Not connected" until then.
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: FILESYSTEM_DISK
+        value: local
       - key: DB_CONNECTION
         value: mysql
       - key: DB_HOST

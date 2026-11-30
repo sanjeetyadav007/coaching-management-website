@@ -180,6 +180,8 @@ class RazorpayService
 
         if (! $valid) {
             Log::warning('Razorpay webhook rejected', ['event_id' => $eventId, 'error' => $error]);
+            // Phase 7: surface rejected webhooks on the Integrations hub.
+            IntegrationService::logError('razorpay', null, 'Webhook rejected: '.($error ?? 'invalid signature'), ['event_id' => $eventId, 'event_type' => $eventType]);
 
             return $log;
         }

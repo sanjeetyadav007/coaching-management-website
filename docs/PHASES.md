@@ -8,7 +8,7 @@
 | 4 | Complete fees management & finance ERP | ✅ Complete — 2026-11-30, commit `d9b83352f6a81c0a5a8214a9b761a7365417e5cc` |
 | 5 | Examinations, HR, payroll & school operations | ✅ Complete — 2026-11-30, commit `face66015344d9dd1c4b8d3fdfe4aaa36497024d` |
 | 6 | Communication, reporting, analytics & automation | ✅ Complete — 2026-11-30, commit `9445d11551dea91e7b5b0745777ac0f92333928f` |
-| 7 | Security, integrations, QA & production launch | Planned |
+| 7 | Security, integrations, QA & production launch | ✅ Complete — 2026-11-30, commit `PHASE7_SHA` |
 
 ## Phase 2 — what landed (2026-11-30)
 
@@ -243,3 +243,90 @@
 - Tests: 138 passed (767 assertions) — 112 baseline + 26 Phase 6.
   Local testing on SQLite only; TiDB remains UNVERIFIED from this VM.
 - Commit SHA: `9445d11551dea91e7b5b0745777ac0f92333928f`.
+
+## Phase 7 — what landed (2026-11-30)
+
+- MFA recovery codes: 8 one-time codes at TOTP setup, shown once,
+  stored only as bcrypt hashes; each authenticates once at the login
+  challenge, then is dead. Regeneration invalidates all previous
+  codes; use is audit-logged (`mfa.recovery_code_used`).
+- TOTP secret encrypted at rest: `two_factor_secret` now uses the
+  `encrypted` cast (APP_KEY); the Phase 7 migration encrypts legacy
+  plaintext values in place (values that already decrypt are left
+  alone). Test proves the stored value is not the plaintext secret.
+- Authorisation for every major module: a role-less user gets 403 on
+  all 35 module index pages; cross-school IDOR gets 403/404 on Phase
+  4–6 records (fee payment, report card, payslip, certificate,
+  transport route, hostel, inventory item, library book). Parent
+  scoping re-verified (another child's fee payment → 403; own
+  child's → 200).
+- Audit system hardened: `AuditLog` is append-only — no update/delete
+  routes (already the case) *plus* a model-level guard refusing
+  update/delete attempts, tested. Missing audit calls added:
+  role/permission changes, user role assignment + status + delete,
+  attendance correction request + approval (old/new status), marks
+  changes (old/new values), concession requests, manual journal
+  entries, bank reconciliations, expense approve/reject/pay.
+  `IntegrationLog` has the same append-only guard.
+- Backup & recovery: `backup:database` (SQLite copy + integrity
+  check; `mysqldump --single-transaction` for MySQL/TiDB, password
+  via `MYSQL_PWD`) and `backup:verify` (integrity + completion
+  checks), scheduled daily 02:00 / 02:30 with 30-day retention
+  pruning (`BACKUP_RETENTION_DAYS`). Verified end to end locally:
+  2,248,704-byte backup, integrity `ok`, 148 tables. Procedures in
+  `docs/BACKUP_RECOVERY.md`.
+- Integrations hub (`/integrations`): one settings area for all ten
+  integrations — Razorpay, UPI, SMS, email, WhatsApp, QR, biometric,
+  face recognition, GPS, cloud storage — each with settings link,
+  honest status (Connected / Not connected / Error) and error log.
+  Credentials live in the environment only, never in the DB or repo.
+  Status honesty tested: with no credentials, every provider reads
+  "Not connected" (QR is the only built-in "Connected"; the `array`
+  mailer also reads "Not connected"). Rejected Razorpay webhooks are
+  logged to the hub. Docs: `docs/INTEGRATIONS.md`.
+- Accounting concurrency fix: `AccountingService::nextEntryNo` no
+  longer counts rows + 1 (two concurrent posts could mint the same
+  number) — numbers now come from a per-school `journal_counters`
+  row, locked inside the posting transaction; the unique index on
+  (school, entry_no) stays as backstop. The first implementation
+  seeded the counter with the *count* instead of the number issued
+  and re-issued JE-000001 — caught by the Phase 7 tests, fixed.
+- Minor gaps decided: dead `bands_text` field removed from the
+  grading-scale form; hostel fees stay manual-only (feature, not a
+  bug — listed in the delivery checklist); payroll keeps its
+  school-wide default structure for structure-less employees (tested
+  behaviour, documented).
+- Bugs found + fixed by the Phase 7 sweep: (1) Phase 6's
+  `messages:dispatch-scheduled` and `fees:send-reminders` commands
+  existed but were never scheduled — wired in `routes/console.php`
+  (the Render cron job itself still needs creating).
+  (2) `fees/payment-show` rendered a 500 for *every* payment —
+  `@endif@endcan` left `@endcan` uncompiled (the pattern Phase 5
+  fixed in 16 other views; this one was missed). (3) The new
+  integrations hub passed an `errors` array that collided with
+  Laravel's shared `$errors` ViewErrorBag — renamed to
+  `integrationErrors`. (4) The email status treated the `array`
+  mailer as connected — now `log` and `array` both read
+  "Not connected".
+- QA battery: 31 new Phase 7 tests — the four end-to-end chains
+  (attendance → parent notification; demand → payment → receipt →
+  ledger → balanced journal; exam → marks → result → report card →
+  parent portal; employee → attendance → leave → payroll), measured
+  performance (500-student list 0.54s, bulk attendance for 50 in
+  0.28s, monthly fee generation for 500 students in 1.9s, 500-student
+  CSV export in 0.16s — SQLite, dev VM), CSRF exemption audit (only
+  the signature-verified Razorpay webhook skips CSRF), scheduler
+  inventory. Full report: `docs/TEST_REPORT.md`.
+- Production deployment: `render.yaml` completed (logging, mail,
+  backup retention, seed passwords, Razorpay vars, real APP_URL
+  `https://school-os-wp2x.onrender.com`); `docs/DEPLOYMENT.md`
+  (Render + TiDB, TLS fix, scheduler cron, env vars);
+  `docs/ADMIN_GUIDE.md`, `docs/USER_MANUAL.md`,
+  `docs/DELIVERY_CHECKLIST.md` (honest production-ready verdict:
+  NOT declared ready — live Render/TiDB verification, scheduler cron
+  job, SMTP and payment providers, off-host file backup are still
+  deployment steps); `docs/ROLE_PERMISSION_MATRIX.md` generated from
+  live Spatie data (18 roles × 297 permissions).
+- Tests: 169 passed (1,232 assertions) — 138 baseline + 31 Phase 7.
+  Local testing on SQLite only; TiDB remains UNVERIFIED from this VM.
+- Commit SHA: `PHASE7_SHA`.

@@ -19,8 +19,6 @@
 @can('exams.create')<form method="POST" action="{{ route('exams.grading-scales.store') }}">@csrf
 <x-sos-input label="Scale name" name="name" required />
 <p class="text-muted">Enter grade bands (one per line): <code>min%, max%, grade, grade point</code> — e.g. <code>91,100,A1,10</code>.</p>
-<x-sos-input label="Bands (one per line)" name="bands_text" type="textarea" hint="One band per line: min%, max%, grade, grade point" />
-<p class="text-muted">Bands are submitted as separate fields below; use the first four rows or add more in code. This form accepts the standard 8-band CBSE-style set.</p>
 <div class="row">@foreach(range(0,7) as $i)<div class="col-md-3 mb-2"><input name="bands[{{ $i }}][min_percentage]" type="number" step="0.01" class="sos-input" placeholder="Min %" value="{{ $defaultBands[$i]['min_percentage'] ?? '' }}"><input name="bands[{{ $i }}][max_percentage]" type="number" step="0.01" class="sos-input mt-1" placeholder="Max %" value="{{ $defaultBands[$i]['max_percentage'] ?? '' }}"><input name="bands[{{ $i }}][grade]" class="sos-input mt-1" placeholder="Grade" value="{{ $defaultBands[$i]['grade'] ?? '' }}"><input name="bands[{{ $i }}][grade_point]" type="number" step="0.1" class="sos-input mt-1" placeholder="Grade point" value="{{ $defaultBands[$i]['grade_point'] ?? '' }}"></div>@endforeach</div>
 <x-sos-button type="submit" variant="primary">Save scale</x-sos-button></form>@endcan</x-sos-card>
 @endsection
