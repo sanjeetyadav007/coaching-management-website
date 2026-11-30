@@ -1,4 +1,5 @@
 *.log
+mysql_database.txt
 .DS_Store
 .env
 .env.backup

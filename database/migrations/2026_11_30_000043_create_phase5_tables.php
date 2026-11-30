@@ -383,7 +383,7 @@ return new class extends Migration
             $table->foreignUuid('academic_session_id')->nullable()->constrained()->nullOnDelete();
             $table->string('status')->default('active');
             $table->timestamps();
-            $table->unique(['student_id', 'academic_session_id', 'transport_route_id']);
+            $table->unique(['student_id', 'academic_session_id', 'transport_route_id'], 'trans_alloc_stud_sess_route_unique');
         });
 
         Schema::create('vehicle_maintenance', function (Blueprint $table) {

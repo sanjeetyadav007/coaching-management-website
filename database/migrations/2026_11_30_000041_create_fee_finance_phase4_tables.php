@@ -55,7 +55,7 @@ return new class extends Migration
             $table->date('due_date');
             $table->bigInteger('amount_paise')->default(0);
             $table->timestamps();
-            $table->unique(['fee_structure_id', 'installment_no']);
+            $table->unique(['fee_structure_id', 'installment_no'], 'fee_struct_inst_unique');
         });
 
         Schema::create('fee_concessions', function (Blueprint $table) {

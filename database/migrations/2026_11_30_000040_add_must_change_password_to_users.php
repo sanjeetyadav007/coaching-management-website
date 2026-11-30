@@ -10,7 +10,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->boolean('must_change_password')->default(false)->after('mfa_enabled');
+            $table->boolean('must_change_password')->default(false);
         });
     }
 

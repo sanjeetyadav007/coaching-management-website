@@ -47,10 +47,10 @@ return new class extends Migration
             $table->foreignUuid('classroom_id')->nullable()->constrained()->nullOnDelete();
             $table->string('status')->default('draft'); // draft|published
             $table->timestamps();
-            $table->unique(['academic_session_id', 'section_id', 'day_of_week', 'period_id']);
+            $table->unique(['academic_session_id', 'section_id', 'day_of_week', 'period_id'], 'tt_section_period_unique');
             $table->unique(['academic_session_id', 'teacher_id', 'day_of_week', 'period_id'], 'tt_teacher_unique');
-            $table->index(['academic_session_id', 'teacher_id', 'day_of_week']);
-            $table->index(['academic_session_id', 'classroom_id', 'day_of_week']);
+            $table->index(['academic_session_id', 'teacher_id', 'day_of_week'], 'tt_teacher_dow_index');
+            $table->index(['academic_session_id', 'classroom_id', 'day_of_week'], 'tt_classroom_dow_index');
         });
 
         Schema::create('substitute_assignments', function (Blueprint $table) {

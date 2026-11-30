@@ -103,7 +103,7 @@ return new class extends Migration
             $table->text('remarks')->nullable();
             $table->foreignUuid('recorded_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
-            $table->unique(['academic_session_id', 'student_id', 'subject_id', 'term']);
+            $table->unique(['academic_session_id', 'student_id', 'subject_id', 'term'], 'acad_prog_sess_stud_subj_term_unique');
         });
     }
 
