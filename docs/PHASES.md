@@ -6,7 +6,7 @@
 | 2 | Authentication, users, roles & core school management | ✅ Complete — 2026-11-30, commit `2eb432b0b3b7e22a052a756850bc70a0649667d8` |
 | 3 | Academics, timetable & attendance engine | ✅ Complete — 2026-11-30, commit `4072d18b758e69719d4d98d10c6944f305a2a833` |
 | 4 | Complete fees management & finance ERP | ✅ Complete — 2026-11-30, commit `d9b83352f6a81c0a5a8214a9b761a7365417e5cc` |
-| 5 | Examinations, HR, payroll & school operations | ✅ Complete — 2026-11-30, commit `PHASE5_SHA` |
+| 5 | Examinations, HR, payroll & school operations | ✅ Complete — 2026-11-30, commit `face66015344d9dd1c4b8d3fdfe4aaa36497024d` |
 | 6 | Communication, reporting, analytics & automation | Planned |
 | 7 | Security, integrations, QA & production launch | Planned |
 
@@ -179,4 +179,4 @@
   resolves the ExamSubject first.
 - Tests: 112 passed (580 assertions) — 86 baseline + 26 Phase 5.
   Local testing on SQLite only; TiDB remains UNVERIFIED from this VM.
-- Commit SHA: `PHASE5_SHA`.
+- Commit SHA: `face66015344d9dd1c4b8d3fdfe4aaa36497024d`.
