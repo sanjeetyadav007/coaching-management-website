@@ -7,7 +7,7 @@
 | 3 | Academics, timetable & attendance engine | ✅ Complete — 2026-11-30, commit `4072d18b758e69719d4d98d10c6944f305a2a833` |
 | 4 | Complete fees management & finance ERP | ✅ Complete — 2026-11-30, commit `d9b83352f6a81c0a5a8214a9b761a7365417e5cc` |
 | 5 | Examinations, HR, payroll & school operations | ✅ Complete — 2026-11-30, commit `face66015344d9dd1c4b8d3fdfe4aaa36497024d` |
-| 6 | Communication, reporting, analytics & automation | ✅ Complete — 2026-11-30 |
+| 6 | Communication, reporting, analytics & automation | ✅ Complete — 2026-11-30, commit `9445d11551dea91e7b5b0745777ac0f92333928f` |
 | 7 | Security, integrations, QA & production launch | Planned |
 
 ## Phase 2 — what landed (2026-11-30)
@@ -242,3 +242,4 @@
   the HTML page (not the export) was asserted.
 - Tests: 138 passed (767 assertions) — 112 baseline + 26 Phase 6.
   Local testing on SQLite only; TiDB remains UNVERIFIED from this VM.
+- Commit SHA: `9445d11551dea91e7b5b0745777ac0f92333928f`.
