@@ -95,8 +95,10 @@ is complete underneath it).
 Phase 3 (Academics, Timetable, Attendance, Homework, Discipline, Session
 Rollover) is built. Phase 4 (Fees & Finance ERP) is built. Phase 5
 (Examinations, HR, Payroll, Transport, Library, Hostel, Inventory,
-Certificates) is built. Modules not yet built (Reports) link to honest
-"Coming in Phase N" pages — there are no dead links and no fake module UIs.
+Certificates) is built. Phase 6 (Communication, Reporting, Analytics &
+Automation) is built, including the central reporting centre. Modules not
+yet built link to honest "Coming in Phase N" pages — there are no dead
+links and no fake module UIs.
 
 ## Phase 3 — Academics, timetable & attendance engine
 
@@ -221,6 +223,51 @@ with authorised downloads. See `docs/PHASES.md` and
   reused), public verification lookup, PDF generation, revocation.
 - `FeePaymentService::applyAdvance` now has a route + button (Phase 4 gap
   closed).
+
+## Phase 6 — Communication, reporting, analytics & automation
+
+- Communication centre: announcements, circulars, class-wise notices,
+  individual + bulk messages, scheduled messages (queued on the database
+  queue, dispatched by `messages:dispatch-scheduled`), message templates
+  with placeholders, per-message delivery status and communication history.
+  In-app notifications extend the existing centre; email goes through
+  Laravel mail (log driver locally). SMS / WhatsApp / push are
+  integration-ready only — a provider settings page shows connection status
+  and an error log, labelled "Not connected"; no credentials exist and none
+  are invented. A pasted provider key is never stored — it only flips the
+  `comm.{channel}.configured` flag; the key itself must live in the server
+  environment.
+- Automated notification engine: configurable rules (trigger + conditions +
+  actions) for student absent, fee due, fee overdue, payment successful,
+  result published, homework assigned, leave approved and admission
+  approved — all wired into the real controllers/services that raise those
+  events. Per-user notification preferences (channels + per-event toggles)
+  and a delivery log for every attempted delivery.
+- Role analytics dashboards, all from real queries via the extended
+  `DashboardService` (no second dashboard service, no hardcoded numbers):
+  Super Admin, Principal, Accountant (collections, outstanding, defaulters,
+  refunds, income/expense, cash & bank — no payroll detail), Teacher (only
+  assigned classes), Parent (only linked children), Student (own record).
+- Reporting centre: 40 reports in 6 categories (Student, Attendance,
+  Financial, Academic, HR, Operational), each with date range, session,
+  campus, class/section and module filters, sorting, pagination, CSV /
+  Excel / PDF export and printing. Financial reports reuse the Phase 4
+  `ReportService` so the centre and the Fees module agree. Parent access is
+  category-gated (student/attendance/financial rows scoped to linked
+  children; HR payroll is forbidden).
+- Workflow automation engine: configurable rules (trigger, conditions,
+  actions, execution history, failure logs, retry with `next_retry_at`),
+  seeded with the brief's example rules — attendance below 75% notifies
+  class teacher + parent; monthly fee overdue sends a reminder; admission
+  approved creates the enrolment (wires the existing enrol, does not
+  duplicate it); leave approved updates the leave balance (wires the
+  existing `LeaveService`); a passing student is marked promotion-eligible.
+- Global search: students, parents, teachers, employees, receipts,
+  admissions, classes, documents, payments, transactions — every result
+  gated by the signed-in user's permissions and school scope (a parent
+  finds only linked children; cross-school results never leak).
+- Calendar & events: a real month-grid calendar fed by `SchoolEvent`
+  records, exam schedules and holidays — not a static mock.
 
 ## Quick start (local development)
 

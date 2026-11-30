@@ -1,7 +1,11 @@
 <?php
 
 use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\AutomationController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FeeController;
@@ -9,8 +13,10 @@ use App\Http\Controllers\HostelController;
 use App\Http\Controllers\HrController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\LibraryController;
+use App\Http\Controllers\NotificationRuleController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\RazorpayController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TransportController;
 use App\Http\Controllers\AcademicsController;
 use App\Http\Controllers\AdmissionController;
@@ -91,6 +97,93 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+
+    // --- Phase 6: Communication centre ---
+    Route::middleware('permission:communication.view')->group(function () {
+        Route::get('/communication', [CommunicationController::class, 'index'])->name('communication.index');
+        Route::get('/communication/templates', [CommunicationController::class, 'templates'])->name('communication.templates');
+        Route::get('/communication/providers', [CommunicationController::class, 'providers'])->name('communication.providers');
+        Route::get('/communication/{message}', [CommunicationController::class, 'show'])->name('communication.show');
+    });
+    Route::middleware('permission:communication.create')->group(function () {
+        Route::get('/communication-create', [CommunicationController::class, 'create'])->name('communication.create');
+        Route::post('/communication', [CommunicationController::class, 'store'])->name('communication.store');
+        Route::get('/communication/templates/create', [CommunicationController::class, 'templateCreate'])->name('communication.templates.create');
+        Route::post('/communication/templates', [CommunicationController::class, 'templateStore'])->name('communication.templates.store');
+    });
+    Route::middleware('permission:communication.edit')->group(function () {
+        Route::get('/communication/templates/{template}/edit', [CommunicationController::class, 'templateEdit'])->name('communication.templates.edit');
+        Route::put('/communication/templates/{template}', [CommunicationController::class, 'templateUpdate'])->name('communication.templates.update');
+    });
+    Route::middleware('permission:communication.delete')->group(function () {
+        Route::delete('/communication/templates/{template}', [CommunicationController::class, 'templateDestroy'])->name('communication.templates.destroy');
+    });
+    Route::middleware('permission:communication.manage')->group(function () {
+        Route::put('/communication/providers', [CommunicationController::class, 'providersUpdate'])->name('communication.providers.update');
+        Route::post('/communication/{message}/send-now', [CommunicationController::class, 'sendNow'])->name('communication.send-now');
+    });
+
+    // --- Phase 6: Notification rules, preferences & delivery log ---
+    Route::middleware('permission:communication.view')->group(function () {
+        Route::get('/notification-rules', [NotificationRuleController::class, 'index'])->name('notification-rules.index');
+        Route::get('/notification-rules/logs', [NotificationRuleController::class, 'logs'])->name('notification-rules.logs');
+    });
+    Route::middleware('permission:communication.create')->group(function () {
+        Route::get('/notification-rules/create', [NotificationRuleController::class, 'create'])->name('notification-rules.create');
+        Route::post('/notification-rules', [NotificationRuleController::class, 'store'])->name('notification-rules.store');
+    });
+    Route::middleware('permission:communication.edit')->group(function () {
+        Route::get('/notification-rules/{rule}/edit', [NotificationRuleController::class, 'edit'])->name('notification-rules.edit');
+        Route::put('/notification-rules/{rule}', [NotificationRuleController::class, 'update'])->name('notification-rules.update');
+        Route::post('/notification-rules/{rule}/toggle', [NotificationRuleController::class, 'toggle'])->name('notification-rules.toggle');
+    });
+    Route::middleware('permission:communication.delete')->group(function () {
+        Route::delete('/notification-rules/{rule}', [NotificationRuleController::class, 'destroy'])->name('notification-rules.destroy');
+    });
+    Route::get('/notification-preferences', [NotificationRuleController::class, 'preferences'])->name('notification-rules.preferences');
+    Route::put('/notification-preferences', [NotificationRuleController::class, 'preferencesUpdate'])->name('notification-rules.preferences.update');
+
+    // --- Phase 6: Workflow automation ---
+    Route::middleware('permission:automation.view')->group(function () {
+        Route::get('/automation', [AutomationController::class, 'index'])->name('automation.index');
+        Route::get('/automation/runs', [AutomationController::class, 'runs'])->name('automation.runs');
+    });
+    Route::middleware('permission:automation.create')->group(function () {
+        Route::get('/automation/create', [AutomationController::class, 'create'])->name('automation.create');
+        Route::post('/automation', [AutomationController::class, 'store'])->name('automation.store');
+    });
+    Route::middleware('permission:automation.edit')->group(function () {
+        Route::get('/automation/{rule}/edit', [AutomationController::class, 'edit'])->name('automation.edit');
+        Route::put('/automation/{rule}', [AutomationController::class, 'update'])->name('automation.update');
+        Route::post('/automation/{rule}/toggle', [AutomationController::class, 'toggle'])->name('automation.toggle');
+    });
+    Route::middleware('permission:automation.delete')->group(function () {
+        Route::delete('/automation/{rule}', [AutomationController::class, 'destroy'])->name('automation.destroy');
+    });
+    Route::middleware('permission:automation.manage')->group(function () {
+        Route::post('/automation/runs/{run}/retry', [AutomationController::class, 'retry'])->name('automation.runs.retry');
+        Route::post('/automation/{rule}/run-now', [AutomationController::class, 'runNow'])->name('automation.run-now');
+    });
+
+    // --- Phase 6: Reporting centre & analytics ---
+    Route::middleware('permission:reports.view')->group(function () {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/{key}', [ReportController::class, 'show'])->name('reports.show');
+    });
+    Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index')->middleware('permission:analytics.view');
+
+    // --- Phase 6: Calendar & events ---
+    Route::middleware('permission:calendar.view')->group(function () {
+        Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
+    });
+    Route::middleware('permission:calendar.create')->group(function () {
+        Route::get('/calendar/create', [CalendarController::class, 'create'])->name('calendar.create');
+        Route::post('/calendar', [CalendarController::class, 'store'])->name('calendar.store');
+    });
+    Route::middleware('permission:calendar.delete')->group(function () {
+        Route::delete('/calendar/{event}', [CalendarController::class, 'destroy'])->name('calendar.destroy');
+    });
 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');

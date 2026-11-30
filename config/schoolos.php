@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '1.4.0-phase5',
+    'version' => '1.5.0-phase6',
 
     /*
     | Sidebar menu. Each item may carry a `permission` key (permission slug).
@@ -117,7 +117,19 @@ return [
             ['label' => 'Purchase Orders', 'route' => 'inventory.purchase-orders', 'permission' => 'inventory.view'],
             ['label' => 'Assets', 'route' => 'inventory.assets', 'permission' => 'inventory.view'],
         ]],
-        ['label' => 'Reports', 'icon' => 'bar-chart-3', 'permission' => 'reports.view', 'section' => 'Insights', 'phase' => 6, 'route' => 'placeholder.show', 'route_params' => ['module' => 'reports']],
+        ['label' => 'Communication', 'icon' => 'message-square', 'permission' => 'communication.view', 'section' => 'Insights', 'children' => [
+            ['label' => 'Communication Centre', 'route' => 'communication.index', 'permission' => 'communication.view'],
+            ['label' => 'Message Templates', 'route' => 'communication.templates', 'permission' => 'communication.view'],
+            ['label' => 'Providers & Channels', 'route' => 'communication.providers', 'permission' => 'communication.view'],
+            ['label' => 'Notification Rules', 'route' => 'notification-rules.index', 'permission' => 'communication.view'],
+            ['label' => 'Delivery Log', 'route' => 'notification-rules.logs', 'permission' => 'communication.view'],
+            ['label' => 'My Notification Preferences', 'route' => 'notification-rules.preferences'],
+            ['label' => 'Automation Rules', 'route' => 'automation.index', 'permission' => 'automation.view'],
+            ['label' => 'Automation Runs', 'route' => 'automation.runs', 'permission' => 'automation.view'],
+        ]],
+        ['label' => 'Reports', 'icon' => 'bar-chart-3', 'permission' => 'reports.view', 'section' => 'Insights', 'route' => 'reports.index'],
+        ['label' => 'Analytics', 'icon' => 'trending-up', 'permission' => 'analytics.view', 'section' => 'Insights', 'route' => 'analytics.index'],
+        ['label' => 'Calendar', 'icon' => 'calendar', 'permission' => 'calendar.view', 'section' => 'Insights', 'route' => 'calendar.index'],
         ['label' => 'Users & Roles', 'icon' => 'shield-check', 'permission' => 'users.view', 'section' => 'System', 'children' => [
             ['label' => 'All Users', 'route' => 'users.index', 'permission' => 'users.view'],
             ['label' => 'Roles & Permissions', 'route' => 'roles.index', 'permission' => 'users.manage'],

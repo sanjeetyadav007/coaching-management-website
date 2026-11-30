@@ -132,6 +132,13 @@ class AdmissionController extends Controller
         $this->authorize('approve', $admission);
         $admission->update(['status' => 'approved']);
 
+        // Phase 6: admission approved → notify (parent user is linked at enrolment).
+        \App\Services\NotificationRuleEngine::handle('admission.approved', [
+            'school' => $admission->school, 'admission' => $admission,
+            'student_name' => trim($admission->first_name.' '.$admission->last_name),
+            'admission_no' => $admission->application_no,
+        ]);
+
         return back()->with('success', 'Application approved. You can now enrol the student.');
     }
 
@@ -145,6 +152,21 @@ class AdmissionController extends Controller
             return back()->withErrors(['status' => 'Set the applied class before enrolling.']);
         }
         $student = AdmissionService::enrol($admission, $request->user()->id);
+
+        // Phase 6: enrolment wires the admission-approved automation
+        // (create_enrolment is a no-op here — the record already exists — and
+        // the parent notification now reaches the linked parent login).
+        \App\Services\NotificationRuleEngine::handle('admission.approved', [
+            'school' => $admission->school, 'student' => $student, 'admission' => $admission,
+            'student_name' => $student->fullName(), 'admission_no' => $admission->application_no,
+        ]);
+        \App\Services\AutomationService::evaluate('admission_approved', [
+            'school' => $admission->school, 'student' => $student, 'admission' => $admission->fresh(),
+            'by_user_id' => $request->user()->id,
+            'notification_title' => 'Admission approved — '.$student->fullName(),
+            'notification_body' => 'Admission application '.$admission->application_no.' for '.$student->fullName().' has been approved and enrolled as '.$student->admission_no.'.',
+            'notification_event' => 'admission.approved',
+        ]);
 
         return redirect()->route('students.show', $student)->with('success', 'Enrolled as '.$student->admission_no.'.');
     }

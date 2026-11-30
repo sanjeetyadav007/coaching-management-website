@@ -85,7 +85,18 @@ class HomeworkController extends Controller
         if ($request->hasFile('attachment')) {
             $v['attachment_path'] = $request->file('attachment')->store('homework/attachments', 'local');
         }
-        Homework::create($v);
+        $homework = Homework::create($v);
+        // Phase 6: homework assigned → notify every student in the class/section.
+        $students = Student::where('school_id', $school->id)->where('class_id', $v['class_id'])
+            ->when($v['section_id'] ?? null, fn ($q, $id) => $q->where('section_id', $id))
+            ->where('status', 'active')->get();
+        foreach ($students as $student) {
+            \App\Services\NotificationRuleEngine::handle('homework.assigned', [
+                'school' => $school, 'student' => $student,
+                'student_name' => $student->fullName(),
+                'homework_title' => $v['title'], 'due_date' => $v['due_date'] ?? null,
+            ]);
+        }
         return redirect()->route('homework.index')->with('success', 'Homework assigned.');
     }
 

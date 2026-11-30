@@ -2,7 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Admission;
+use App\Models\Document;
 use App\Models\Employee;
+use App\Models\FeePayment;
+use App\Models\JournalEntry;
+use App\Models\ParentGuardian;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\Subject;
@@ -11,10 +16,11 @@ use Illuminate\Http\Request;
 class SearchController extends Controller
 {
     /**
-     * Global search over students, employees, classes and subjects.
+     * Global search over students, parents, teachers, employees, receipts,
+     * admissions, classes, documents, payments and transactions.
      * Scoped to the signed-in user's school and permissions: parents only
      * see their linked children, and a result is only returned when the
-     * user may view that module.
+     * user may view that module. Cross-school results never leak.
      */
     public function index(Request $request)
     {
@@ -24,14 +30,17 @@ class SearchController extends Controller
             return response()->json(['results' => []]);
         }
 
-        $schoolId = $request->user()?->school_id;
+        $user = $request->user();
+        $schoolId = $user?->school_id;
         $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%';
         $results = [];
+        $can = fn (string $permission) => $user?->can($permission) ?? false;
+        $linkedIds = $user?->hasRoleName('Parent/Guardian') ? $user->linkedStudentIds() : null;
 
         $students = Student::query()
-            ->when($request->user()?->can('students.view') === false, fn ($query) => $query->whereRaw('1 = 0'))
+            ->when(! $can('students.view'), fn ($query) => $query->whereRaw('1 = 0'))
             ->when($schoolId, fn ($query) => $query->where('school_id', $schoolId))
-            ->when($request->user(), fn ($query, $user) => $query->visibleTo($user))
+            ->when($user, fn ($query, $u) => $query->visibleTo($u))
             ->where(function ($query) use ($like) {
                 $query->where('first_name', 'like', $like)
                     ->orWhere('last_name', 'like', $like)
@@ -48,8 +57,33 @@ class SearchController extends Controller
             ];
         }
 
+        $parents = ParentGuardian::query()
+            ->when(! $can('parents.view'), fn ($query) => $query->whereRaw('1 = 0'))
+            ->when($schoolId, fn ($query) => $query->where('school_id', $schoolId))
+            ->when($linkedIds !== null, function ($query) use ($linkedIds) {
+                $query->whereIn('id', function ($sq) use ($linkedIds) {
+                    $sq->select('parent_guardian_id')->from('student_parent')->whereIn('student_id', $linkedIds ?: ['__none__']);
+                });
+            })
+            ->where(function ($query) use ($like) {
+                $query->where('first_name', 'like', $like)
+                    ->orWhere('last_name', 'like', $like)
+                    ->orWhere('phone', 'like', $like)
+                    ->orWhere('email', 'like', $like);
+            })
+            ->limit(5)->get();
+
+        foreach ($parents as $p) {
+            $results[] = [
+                'type' => 'Parent',
+                'title' => trim($p->first_name.' '.$p->last_name),
+                'subtitle' => $p->phone ?? $p->email ?? 'Parent / Guardian',
+                'url' => route('parents.show', $p),
+            ];
+        }
+
         $employees = Employee::query()
-            ->when(! ($request->user()?->can('employees.view') || $request->user()?->can('teachers.view')), fn ($query) => $query->whereRaw('1 = 0'))
+            ->when(! ($can('employees.view') || $can('teachers.view')), fn ($query) => $query->whereRaw('1 = 0'))
             ->when($schoolId, fn ($query) => $query->where('school_id', $schoolId))
             ->where(function ($query) use ($like) {
                 $query->where('first_name', 'like', $like)
@@ -68,7 +102,7 @@ class SearchController extends Controller
         }
 
         $classes = SchoolClass::query()
-            ->when($request->user()?->can('classes.view') === false, fn ($query) => $query->whereRaw('1 = 0'))
+            ->when(! $can('classes.view'), fn ($query) => $query->whereRaw('1 = 0'))
             ->when($schoolId, fn ($query) => $query->where('school_id', $schoolId))
             ->where('name', 'like', $like)
             ->limit(5)->get();
@@ -83,7 +117,7 @@ class SearchController extends Controller
         }
 
         $subjects = Subject::query()
-            ->when($request->user()?->can('subjects.view') === false, fn ($query) => $query->whereRaw('1 = 0'))
+            ->when(! $can('subjects.view'), fn ($query) => $query->whereRaw('1 = 0'))
             ->when($schoolId, fn ($query) => $query->where('school_id', $schoolId))
             ->where('name', 'like', $like)
             ->limit(5)->get();
@@ -97,6 +131,97 @@ class SearchController extends Controller
             ];
         }
 
-        return response()->json(['results' => array_slice($results, 0, 10)]);
+        // Receipts + payments (parents: only their children's).
+        $payments = FeePayment::query()
+            ->when(! $can('fees.view'), fn ($query) => $query->whereRaw('1 = 0'))
+            ->when($schoolId, fn ($query) => $query->where('school_id', $schoolId))
+            ->when($linkedIds !== null, fn ($query) => $query->whereIn('student_id', $linkedIds ?: ['__none__']))
+            ->where(function ($query) use ($like) {
+                $query->where('receipt_no', 'like', $like)->orWhere('reference_no', 'like', $like);
+            })
+            ->with('student')->limit(5)->get();
+
+        foreach ($payments as $p) {
+            $results[] = [
+                'type' => 'Receipt',
+                'title' => 'Receipt '.$p->receipt_no,
+                'subtitle' => ($p->student?->fullName() ?? '—').' · ₹'.\App\Support\Money::fromPaise((int) $p->amount_paise),
+                'url' => route('fees.payments.show', $p),
+            ];
+        }
+
+        $admissions = Admission::query()
+            ->when(! $can('admissions.view'), fn ($query) => $query->whereRaw('1 = 0'))
+            ->when($schoolId, fn ($query) => $query->where('school_id', $schoolId))
+            ->where(function ($query) use ($like) {
+                $query->where('application_no', 'like', $like)
+                    ->orWhere('first_name', 'like', $like)
+                    ->orWhere('last_name', 'like', $like);
+            })
+            ->limit(5)->get();
+
+        foreach ($admissions as $a) {
+            $results[] = [
+                'type' => 'Admission',
+                'title' => trim($a->first_name.' '.$a->last_name),
+                'subtitle' => 'Application '.$a->application_no.' · '.ucfirst($a->status),
+                'url' => route('admissions.show', $a),
+            ];
+        }
+
+        // Documents (parents: only their linked children's documents).
+        $documents = Document::query()
+            ->when(! ($can('students.view') || $can('employees.view')), fn ($query) => $query->whereRaw('1 = 0'))
+            ->when($linkedIds !== null, function ($query) use ($linkedIds) {
+                $query->where(function ($q) use ($linkedIds) {
+                    $q->where(function ($qq) use ($linkedIds) {
+                        $qq->where('documentable_type', Student::class)->whereIn('documentable_id', $linkedIds ?: ['__none__']);
+                    })->orWhere(function ($qq) {
+                        $qq->where('documentable_type', '!=', Student::class)->whereRaw('1 = 0');
+                    });
+                });
+            })
+            ->where(function ($query) use ($like) {
+                $query->where('title', 'like', $like)->orWhere('type', 'like', $like);
+            })
+            ->limit(5)->get();
+
+        foreach ($documents as $d) {
+            $url = null;
+            if ($d->documentable_type === Student::class && ($student = Student::find($d->documentable_id))) {
+                $url = route('students.show', $student);
+            } elseif ($d->documentable_type === Employee::class && ($employee = Employee::find($d->documentable_id))) {
+                $url = route('employees.show', $employee);
+            }
+            if (! $url) {
+                continue;
+            }
+            $results[] = [
+                'type' => 'Document',
+                'title' => $d->title,
+                'subtitle' => ucfirst($d->type ?? 'Document'),
+                'url' => $url,
+            ];
+        }
+
+        // Accounting transactions (journal entries).
+        $entries = JournalEntry::query()
+            ->when(! $can('accounting.view'), fn ($query) => $query->whereRaw('1 = 0'))
+            ->when($schoolId, fn ($query) => $query->where('school_id', $schoolId))
+            ->where(function ($query) use ($like) {
+                $query->where('entry_no', 'like', $like)->orWhere('narration', 'like', $like);
+            })
+            ->limit(5)->get();
+
+        foreach ($entries as $e) {
+            $results[] = [
+                'type' => 'Transaction',
+                'title' => 'Journal '.$e->entry_no,
+                'subtitle' => $e->narration ?? ucfirst($e->voucher_type ?? 'entry'),
+                'url' => route('accounting.journals.show', $e),
+            ];
+        }
+
+        return response()->json(['results' => array_slice($results, 0, 20)]);
     }
 }

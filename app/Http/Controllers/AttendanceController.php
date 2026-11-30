@@ -74,7 +74,8 @@ class AttendanceController extends Controller
             return back()->withErrors(['attendance' => 'Attendance for this date is locked. Request a correction instead.'])->withInput();
         }
         $saved = 0;
-        DB::transaction(function () use ($v, $school, $session, $section, $request, &$saved) {
+        $absentStudents = [];
+        DB::transaction(function () use ($v, $school, $session, $section, $request, &$saved, &$absentStudents) {
             foreach ($v['attendance'] as $studentId => $row) {
                 $student = Student::find($studentId);
                 if (! $student || $student->section_id !== $section->id) continue;
@@ -85,8 +86,27 @@ class AttendanceController extends Controller
                      'method' => 'manual', 'arrival_time' => $row['arrival_time'] ?? null,
                      'departure_time' => $row['departure_time'] ?? null, 'remarks' => $row['remarks'] ?? null]);
                 $saved++;
+                if ($row['status'] === 'absent') {
+                    $absentStudents[] = $student;
+                }
             }
         });
+        // Phase 6: absent → notify parent (notification rules); a student
+        // dropping below the threshold fires the low-attendance automation.
+        foreach ($absentStudents as $student) {
+            \App\Services\NotificationRuleEngine::handle('student.absent', [
+                'school' => $school, 'student' => $student,
+                'student_name' => $student->fullName(), 'date' => $v['date'],
+            ]);
+            $stats = AttendanceService::percentage($student, $session->id);
+            $threshold = AttendanceService::lowAttendanceThreshold($school->id);
+            if ($stats['total'] >= 5 && $stats['percentage'] !== null && $stats['percentage'] < $threshold) {
+                \App\Services\AutomationService::evaluate('attendance_below_threshold', [
+                    'school' => $school, 'student' => $student,
+                    'attendance_percentage' => $stats['percentage'], 'threshold' => $threshold,
+                ]);
+            }
+        }
         return redirect()->route('attendance.index', ['section_id' => $section->id, 'date' => $v['date']])
             ->with('success', "Attendance saved for {$saved} student(s).");
     }

@@ -37,6 +37,7 @@ class RolePermissionSeeder extends Seeder
         'classes', 'sections', 'subjects', 'sessions', 'attendance', 'fees', 'accounting', 'exams',
         'settings', 'users', 'roles', 'library', 'transport', 'hostel', 'inventory', 'reports',
         'academics', 'timetable', 'homework', 'discipline', 'hr', 'payroll', 'certificates',
+        'communication', 'automation', 'analytics', 'calendar',
     ];
 
     public const ACTIONS = ['view', 'create', 'edit', 'delete', 'approve', 'reject', 'export', 'print', 'manage'];
@@ -87,22 +88,22 @@ class RolePermissionSeeder extends Seeder
         $assign('Super Admin', $all);
         $assign('School Admin', array_values(array_diff($all, ['users.manage', 'settings.manage'])));
         $assign('Principal', array_merge(
-            $this->slugsForModules(['students', 'admissions', 'parents', 'teachers', 'employees', 'classes', 'sections', 'subjects', 'sessions', 'attendance', 'exams', 'academics', 'timetable', 'homework', 'discipline', 'hr', 'payroll', 'certificates'], ['view', 'manage', 'approve', 'export', 'print']),
-            ['dashboard.view', 'fees.view', 'fees.export', 'accounting.view', 'accounting.export', 'settings.view', 'users.view', 'reports.view']
+            $this->slugsForModules(['students', 'admissions', 'parents', 'teachers', 'employees', 'classes', 'sections', 'subjects', 'sessions', 'attendance', 'exams', 'academics', 'timetable', 'homework', 'discipline', 'hr', 'payroll', 'certificates', 'communication', 'automation', 'analytics', 'calendar'], ['view', 'manage', 'approve', 'export', 'print']),
+            ['dashboard.view', 'fees.view', 'fees.export', 'accounting.view', 'accounting.export', 'settings.view', 'users.view', 'reports.view', 'reports.export']
         ));
         $assign('Vice Principal', array_merge(
-            $this->slugsForModules(['students', 'admissions', 'parents', 'teachers', 'employees', 'classes', 'sections', 'subjects', 'sessions', 'attendance', 'exams', 'academics', 'timetable', 'homework', 'discipline', 'hr', 'certificates'], ['view', 'manage', 'export', 'print']),
-            ['dashboard.view', 'fees.view', 'payroll.view', 'settings.view', 'users.view']
+            $this->slugsForModules(['students', 'admissions', 'parents', 'teachers', 'employees', 'classes', 'sections', 'subjects', 'sessions', 'attendance', 'exams', 'academics', 'timetable', 'homework', 'discipline', 'hr', 'certificates', 'communication', 'automation', 'analytics', 'calendar'], ['view', 'manage', 'export', 'print']),
+            ['dashboard.view', 'fees.view', 'payroll.view', 'settings.view', 'users.view', 'reports.view', 'reports.export']
         ));
         $assign('Accountant', array_merge(
             $this->slugsForModules(['fees'], self::ACTIONS),
             $this->slugsForModules(['accounting'], self::ACTIONS),
-            ['dashboard.view', 'students.view', 'students.export', 'parents.view', 'payroll.view', 'payroll.export', 'certificates.view']
+            ['dashboard.view', 'students.view', 'students.export', 'parents.view', 'payroll.view', 'payroll.export', 'certificates.view', 'reports.view', 'reports.export', 'analytics.view', 'communication.view', 'calendar.view']
         ));
         $assign('Fees Manager', array_merge(
             $this->slugsForModules(['fees'], self::ACTIONS),
             $this->slugsForModules(['accounting'], self::ACTIONS),
-            ['dashboard.view', 'students.view', 'students.export', 'parents.view']
+            ['dashboard.view', 'students.view', 'students.export', 'parents.view', 'reports.view', 'reports.export', 'communication.view', 'calendar.view']
         ));
         $assign('Admission Officer', array_merge(
             $this->slugsForModules(['admissions'], self::ACTIONS),
@@ -112,12 +113,12 @@ class RolePermissionSeeder extends Seeder
             $this->slugsForModules(['classes', 'sections', 'subjects', 'sessions', 'exams', 'academics', 'timetable', 'homework', 'discipline'], ['view', 'create', 'edit', 'manage', 'export', 'print']),
             ['dashboard.view', 'students.view', 'attendance.view', 'attendance.approve', 'teachers.view', 'certificates.view', 'certificates.create', 'certificates.edit']
         ));
-        $assign('Teacher', ['dashboard.view', 'students.view', 'attendance.view', 'attendance.create', 'attendance.edit', 'classes.view', 'subjects.view', 'exams.view', 'exams.create', 'exams.edit', 'parents.view', 'timetable.view', 'homework.view', 'homework.create', 'homework.edit', 'discipline.view', 'discipline.create', 'academics.view', 'certificates.view']);
-        $assign('Class Teacher', ['dashboard.view', 'students.view', 'students.edit', 'attendance.view', 'attendance.create', 'attendance.edit', 'attendance.approve', 'classes.view', 'subjects.view', 'exams.view', 'exams.create', 'exams.edit', 'parents.view', 'timetable.view', 'homework.view', 'homework.create', 'homework.edit', 'discipline.view', 'discipline.create', 'discipline.edit', 'academics.view', 'certificates.view']);
-        $assign('Receptionist', ['dashboard.view', 'students.view', 'students.create', 'admissions.view', 'admissions.create', 'attendance.view', 'fees.view', 'parents.view']);
+        $assign('Teacher', ['dashboard.view', 'students.view', 'attendance.view', 'attendance.create', 'attendance.edit', 'classes.view', 'subjects.view', 'exams.view', 'exams.create', 'exams.edit', 'parents.view', 'timetable.view', 'homework.view', 'homework.create', 'homework.edit', 'discipline.view', 'discipline.create', 'academics.view', 'certificates.view', 'communication.view', 'analytics.view', 'calendar.view', 'reports.view']);
+        $assign('Class Teacher', ['dashboard.view', 'students.view', 'students.edit', 'attendance.view', 'attendance.create', 'attendance.edit', 'attendance.approve', 'classes.view', 'subjects.view', 'exams.view', 'exams.create', 'exams.edit', 'parents.view', 'timetable.view', 'homework.view', 'homework.create', 'homework.edit', 'discipline.view', 'discipline.create', 'discipline.edit', 'academics.view', 'certificates.view', 'communication.view', 'analytics.view', 'calendar.view', 'reports.view']);
+        $assign('Receptionist', ['dashboard.view', 'students.view', 'students.create', 'admissions.view', 'admissions.create', 'attendance.view', 'fees.view', 'parents.view', 'communication.view', 'calendar.view']);
         $assign('HR Manager', array_merge(
             $this->slugsForModules(['hr', 'payroll'], self::ACTIONS),
-            ['dashboard.view', 'users.view', 'users.create', 'users.edit', 'employees.view', 'employees.create', 'employees.edit', 'teachers.view', 'settings.view', 'students.view']
+            ['dashboard.view', 'users.view', 'users.create', 'users.edit', 'employees.view', 'employees.create', 'employees.edit', 'teachers.view', 'settings.view', 'students.view', 'analytics.view', 'reports.view', 'reports.export']
         ));
         $assign('Librarian', array_merge(
             $this->slugsForModules(['library'], self::ACTIONS),
@@ -131,8 +132,8 @@ class RolePermissionSeeder extends Seeder
             $this->slugsForModules(['hostel'], self::ACTIONS),
             ['dashboard.view', 'students.view', 'attendance.view', 'attendance.create']
         ));
-        $assign('Student', ['dashboard.view', 'students.view', 'attendance.view', 'fees.view', 'exams.view', 'timetable.view', 'homework.view', 'homework.create', 'discipline.view', 'academics.view', 'certificates.view', 'library.view', 'transport.view', 'hostel.view']);
-        $assign('Parent/Guardian', ['dashboard.view', 'students.view', 'attendance.view', 'fees.view', 'exams.view', 'parents.view', 'timetable.view', 'homework.view', 'discipline.view', 'certificates.view', 'library.view', 'transport.view', 'hostel.view']);
+        $assign('Student', ['dashboard.view', 'students.view', 'attendance.view', 'fees.view', 'exams.view', 'timetable.view', 'homework.view', 'homework.create', 'discipline.view', 'academics.view', 'certificates.view', 'library.view', 'transport.view', 'hostel.view', 'communication.view', 'calendar.view', 'reports.view', 'analytics.view']);
+        $assign('Parent/Guardian', ['dashboard.view', 'students.view', 'attendance.view', 'fees.view', 'exams.view', 'parents.view', 'timetable.view', 'homework.view', 'discipline.view', 'certificates.view', 'library.view', 'transport.view', 'hostel.view', 'communication.view', 'calendar.view', 'reports.view', 'analytics.view']);
         $assign('Auditor', array_merge($viewAll, $exportAll));
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

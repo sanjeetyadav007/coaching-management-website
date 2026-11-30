@@ -7,7 +7,7 @@
 | 3 | Academics, timetable & attendance engine | ✅ Complete — 2026-11-30, commit `4072d18b758e69719d4d98d10c6944f305a2a833` |
 | 4 | Complete fees management & finance ERP | ✅ Complete — 2026-11-30, commit `d9b83352f6a81c0a5a8214a9b761a7365417e5cc` |
 | 5 | Examinations, HR, payroll & school operations | ✅ Complete — 2026-11-30, commit `face66015344d9dd1c4b8d3fdfe4aaa36497024d` |
-| 6 | Communication, reporting, analytics & automation | Planned |
+| 6 | Communication, reporting, analytics & automation | ✅ Complete — 2026-11-30 |
 | 7 | Security, integrations, QA & production launch | Planned |
 
 ## Phase 2 — what landed (2026-11-30)
@@ -180,3 +180,65 @@
 - Tests: 112 passed (580 assertions) — 86 baseline + 26 Phase 5.
   Local testing on SQLite only; TiDB remains UNVERIFIED from this VM.
 - Commit SHA: `face66015344d9dd1c4b8d3fdfe4aaa36497024d`.
+
+## Phase 6 — what landed (2026-11-30)
+
+- Communication centre (`Message`, `MessageTemplate`, `MessageRecipient`,
+  `SendMessageJob` on the database queue): announcements, circulars,
+  class-wise notices, individual + bulk messages, scheduled messages,
+  templates with `{placeholders}`, per-message delivery status, history.
+  In-app extends the existing notification centre; email via Laravel mail
+  (log driver locally). SMS / WhatsApp / push are integration-ready only:
+  provider settings page with connection status + error log, labelled "Not
+  connected"; a pasted key only flips `comm.{channel}.configured` and is
+  never stored.
+- Notification rules engine (`NotificationRule`, `NotificationRuleEngine`,
+  `NotificationService` as the single delivery point): 8 wired events —
+  student absent, fee due, fee overdue, payment successful, result
+  published, homework assigned, leave approved, admission approved — each
+  hooked into the real controller/service that raises it. Per-user
+  preferences (channel + per-event toggles) and a `DeliveryLog` row for
+  every attempted delivery.
+- Role analytics (`DashboardService::roleAnalytics`, extended not
+  replaced): Super Admin, Principal, Accountant, Teacher (assigned classes
+  only), Parent (linked children only), Student (own record) — every number
+  from a real query; the accountant view has no payroll detail.
+- Reporting centre (`ReportingService`, 40 reports, 6 categories): date
+  range, session, campus, class/section + module filters, sorting,
+  pagination, CSV/Excel/PDF export, printing. Financial reports reuse the
+  Phase 4 `ReportService`. Category-gated access — a parent cannot open HR
+  payroll (403).
+- Workflow automation (`AutomationRule`, `AutomationRun`,
+  `AutomationService`): triggers, conditions, actions, execution history,
+  failure logs, retry (`next_retry_at`, rehydrates stored context).
+  Seeded defaults: attendance < 75% → notify class teacher + parent; fee
+  overdue → reminder; admission approved → create enrolment (wires the
+  existing enrol); leave approved → update leave balance (wires
+  `LeaveService`); student passes → promotion-eligible. `fees:send-reminders`
+  runs the fee rules daily.
+- Global search extended (`SearchController`): students, parents, teachers,
+  employees, receipts, admissions, classes, documents, payments,
+  transactions — permission-gated and school-scoped.
+- Calendar (`CalendarController`): month grid from real `SchoolEvent`,
+  `Exam` and `Holiday` records, plus an upcoming-events list.
+- RBAC: new `communication`, `automation`, `analytics`, `calendar` modules
+  (9 actions each — 297 permissions total); Principal/VP hold all four,
+  Accountant/Fees Manager/Teacher/Receptionist/HR Manager/Student/Parent
+  hold the view-level subset their role needs. `permission:` middleware +
+  policies on every new route.
+- Bugs found + fixed in testing: (1) `users` has no `is_active` column
+  (status enum) — `Message::resolveRecipients` and the message form queried
+  it. (2) `CommunicationController::store` read `$v['subject']` when a
+  template fills it — undefined key. (3) Carbon 3 `diffInDays` is signed,
+  so `today()->diffInDays(past due date)` was negative and the fee command
+  fired `fee.due` instead of `fee.overdue` — fixed in the command and in
+  `AutomationService::scanFeeOverdue`. (4) `conditionsMet` looked up
+  `min_X` literally instead of the `X` metric in the context, so the
+  student-passed promotion rule never fired — fixed in both rule models.
+  (5) Eloquent's `date` cast stores `Y-m-d H:i:s` in SQLite, so
+  `whereBetween` on date strings excluded the month-end day — calendar
+  queries switched to `whereDate` bounds. (6) `route()`'s third argument is
+  `$absolute`, not query params — the export test passed `format` there and
+  the HTML page (not the export) was asserted.
+- Tests: 138 passed (767 assertions) — 112 baseline + 26 Phase 6.
+  Local testing on SQLite only; TiDB remains UNVERIFIED from this VM.

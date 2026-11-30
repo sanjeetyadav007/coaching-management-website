@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             DemoDataSeeder::class,
             FeeFinanceSeeder::class,
             Phase5Seeder::class,
+            Phase6Seeder::class,
         ]);
     }
 }

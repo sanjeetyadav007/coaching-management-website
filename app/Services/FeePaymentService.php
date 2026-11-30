@@ -154,7 +154,13 @@ class FeePaymentService
                 'ip_address' => request()->ip(),
             ]);
 
-            self::notifyParents($student, "Payment received — ".Money::format($amountPaise)." (Receipt {$payment->receipt_no})");
+            // Phase 6: payment successful → receipt notification via the
+            // notification rules (in-app + email; delivery logged).
+            \App\Services\NotificationRuleEngine::handle('payment.successful', [
+                'school' => $student->school, 'student' => $student,
+                'student_name' => $student->fullName(),
+                'amount' => Money::format($amountPaise), 'receipt_no' => $payment->receipt_no,
+            ]);
 
             return $payment;
         });
@@ -324,11 +330,8 @@ class FeePaymentService
     /** In-app notification to every parent/guardian user linked to the student. */
     public static function notifyParents(Student $student, string $body): void
     {
-        $parentUserIds = $student->parents()->pluck('user_id')->filter()->unique();
-        foreach ($parentUserIds as $userId) {
-            \App\Models\AppNotification::create([
-                'user_id' => $userId, 'type' => 'fee', 'title' => 'Fee update — '.$student->fullName(), 'body' => $body,
-            ]);
-        }
+        // Phase 6: routed through NotificationService so the attempt is
+        // delivery-logged and the parent's channel preferences are honoured.
+        NotificationService::notifyParents($student, 'fee', 'Fee update — '.$student->fullName(), $body);
     }
 }

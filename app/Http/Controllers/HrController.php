@@ -256,9 +256,24 @@ class HrController extends Controller
         $this->ensureSchoolScope($leave->employee);
         $v = $request->validate(['approve' => 'required|boolean', 'review_notes' => 'nullable|string']);
         try {
-            LeaveService::reviewLeave($leave, (bool) $v['approve'], $request->user(), $v['review_notes'] ?? null);
+            $leave = LeaveService::reviewLeave($leave, (bool) $v['approve'], $request->user(), $v['review_notes'] ?? null);
         } catch (InvalidArgumentException $e) {
             return back()->withErrors($e->getMessage());
+        }
+
+        // Phase 6: leave approved → notify the employee + update leave balance via automation.
+        if ($leave->status === 'approved') {
+            $leave->load(['employee', 'leaveType']);
+            \App\Services\NotificationRuleEngine::handle('leave.approved', [
+                'school' => $request->user()->school, 'employee' => $leave->employee,
+                'leave_type' => $leave->leaveType?->name,
+                'start_date' => $leave->start_date?->format('d-m-Y'),
+                'end_date' => $leave->end_date?->format('d-m-Y'),
+            ]);
+            \App\Services\AutomationService::evaluate('leave_approved', [
+                'school' => $request->user()->school, 'leave_request' => $leave,
+                'employee' => $leave->employee,
+            ]);
         }
 
         return back()->with('success', $v['approve'] ? 'Leave approved and balance deducted.' : 'Leave rejected.');

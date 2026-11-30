@@ -153,11 +153,19 @@ class ResultService
                 if (! $student) {
                     continue;
                 }
-                foreach ($student->parents()->pluck('user_id')->filter()->unique() as $parentUserId) {
-                    \App\Models\AppNotification::create([
-                        'user_id' => $parentUserId, 'type' => 'exam',
-                        'title' => 'Result published — '.$student->fullName(),
-                        'body' => "{$exam->name}: {$result->percentage}% ({$result->grade}), ".ucfirst($result->status).'.',
+                // Phase 6: result published → notify parents via the
+                // notification rules (in-app + email; delivery logged).
+                \App\Services\NotificationRuleEngine::handle('result.published', [
+                    'school' => $exam->school, 'student' => $student,
+                    'student_name' => $student->fullName(), 'exam_name' => $exam->name,
+                    'percentage' => $result->percentage, 'grade' => $result->grade,
+                ]);
+                // Phase 6: a pass marks the student eligible for promotion.
+                if ($result->status === 'pass') {
+                    \App\Services\AutomationService::evaluate('student_passed', [
+                        'school' => $exam->school, 'student' => $student,
+                        'percentage' => $result->percentage,
+                        'academic_session_id' => $exam->academic_session_id,
                     ]);
                 }
             }
